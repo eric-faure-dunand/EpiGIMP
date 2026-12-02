@@ -54,7 +54,7 @@ namespace Color {
 }
 
 class Printer {
-    std::size_t LineWrite = 0;
+    int LineWrite = 0;
 public:
     Printer() = default;
     ~Printer() = default;
