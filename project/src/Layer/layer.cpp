@@ -222,7 +222,7 @@ void Layer::LoadFromFile(const std::string& path) {
 }
 
 void Layer::Resize(int width, int height, bool fillWhite) {
-    std::vector<uint8_t> buffer(static_cast<size_t>(width) * height * 4, fillWhite ? 255 : 0);
+    std::vector<uint8_t> buffer(static_cast<size_t>(width) * height * 4, static_cast<uint8_t>(fillWhite ? 255 : 0));
     std::vector<uint8_t> mask(static_cast<size_t>(width) * height, 255);
 
     const int copyWidth = std::min(Width, width);
