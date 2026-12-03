@@ -92,3 +92,26 @@ TEST_CASE("Document : redimensionnement des calques", "[document]") {
     CHECK(doc.getLayer(0).getBuffer().size() == 48);
     CHECK(CountPainted(doc.getLayer(0).getBuffer()) == 0);
 }
+
+TEST_CASE("Document : nouveau projet vierge", "[document]") {
+    Document doc(4, 3);
+    doc.AddLayer("Dessus");
+    doc.NewBlank(5, 2);
+
+    CHECK(doc.getWidth() == 5);
+    CHECK(doc.getHeight() == 2);
+    REQUIRE(doc.getLayerCount() == 1);
+    CHECK(doc.getActiveLayerIndex() == 0);
+    CHECK(doc.getLayer(0).getName() == "Background");
+    CHECK(doc.getLayer(0).getWidth() == 5);
+    CHECK(CountPainted(doc.Composite()) == 10);
+    CHECK(PixelAt(doc.Composite(), 5, 4, 1) == "(255,255,255,255)");
+}
+
+TEST_CASE("Document : fond du projet vierge reste blanc au redimensionnement", "[document]") {
+    Document doc(1, 1);
+    doc.NewBlank(2, 2);
+    doc.Resize(3, 3);
+
+    CHECK(PixelAt(doc.Composite(), 3, 2, 2) == "(255,255,255,255)");
+}

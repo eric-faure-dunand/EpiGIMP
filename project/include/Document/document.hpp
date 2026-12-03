@@ -26,7 +26,9 @@ class Document {
 public:
     Document(int width, int height);
 
+    void NewBlank(int width, int height);
     void LoadBaseLayerFromFile(const std::string& path);
+    Layer& ImportLayerFromFile(const std::string& path);
     void SaveToFile(const std::string& path) const;
 
     Layer& AddLayer(const std::string& name);
