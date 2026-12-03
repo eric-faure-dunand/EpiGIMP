@@ -9,6 +9,7 @@
 
 using Catch::Matchers::WithinAbs;
 using gimp::Document;
+using gimp::test::CountPainted;
 using gimp::test::PixelAt;
 using gimp::test::TempDir;
 
@@ -111,4 +112,54 @@ TEST_CASE("Fichiers : redimensionnement apres import", "[file]") {
     CHECK(PixelAt(doc.getLayer(0).getBuffer(), 5, 0, 0) == "(255,0,0,255)");
     CHECK(PixelAt(doc.getLayer(0).getBuffer(), 5, 4, 3) == "(255,255,255,255)");
     CHECK(PixelAt(doc.getLayer(1).getBuffer(), 5, 4, 3) == "(0,0,0,0)");
+}
+
+TEST_CASE("Fichiers : importer ajoute un calque au-dessus", "[file]") {
+    TempDir dir;
+    const std::string path = dir.File("image.png");
+    SampleDocument().SaveToFile(path);
+
+    SECTION("image plus petite que le document") {
+        Document doc(5, 4);
+        gimp::Layer& layer = doc.ImportLayerFromFile(path);
+
+        CHECK(doc.getWidth() == 5);
+        CHECK(doc.getHeight() == 4);
+        REQUIRE(doc.getLayerCount() == 2);
+        CHECK(doc.getActiveLayerIndex() == 1);
+        CHECK(&layer == &doc.getLayer(1));
+        CHECK(layer.getName() == "image.png");
+        CHECK(layer.getWidth() == 5);
+        CHECK(layer.getMask().size() == 20);
+        CHECK(PixelAt(layer.getBuffer(), 5, 0, 0) == "(255,0,0,255)");
+        CHECK(PixelAt(layer.getBuffer(), 5, 2, 1) == "(255,255,255,255)");
+        CHECK(PixelAt(layer.getBuffer(), 5, 3, 0) == "(0,0,0,0)");
+        CHECK(PixelAt(layer.getBuffer(), 5, 0, 2) == "(0,0,0,0)");
+        CHECK(CountPainted(layer.getBuffer()) == 6);
+    }
+    SECTION("image plus grande que le document") {
+        Document doc(2, 1);
+        gimp::Layer& layer = doc.ImportLayerFromFile(path);
+
+        CHECK(doc.getWidth() == 2);
+        CHECK(doc.getHeight() == 1);
+        CHECK(layer.getBuffer().size() == 8);
+        CHECK(PixelAt(layer.getBuffer(), 2, 0, 0) == "(255,0,0,255)");
+        CHECK(PixelAt(layer.getBuffer(), 2, 1, 0) == "(0,255,0,255)");
+    }
+}
+
+TEST_CASE("Fichiers : importer refuse sans modifier le document", "[file]") {
+    TempDir dir;
+    Document doc(3, 2);
+
+    SECTION("fichier introuvable") {
+        CHECK_THROWS_AS(doc.ImportLayerFromFile(dir.File("absent.png")), FileNotFound);
+    }
+    SECTION("fichier qui n'est pas une image") {
+        std::ofstream(dir.File("faux.png")) << "pas une image";
+        CHECK_THROWS_AS(doc.ImportLayerFromFile(dir.File("faux.png")), FileNotFound);
+    }
+    CHECK(doc.getLayerCount() == 1);
+    CHECK(doc.getActiveLayerIndex() == 0);
 }

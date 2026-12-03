@@ -6,19 +6,16 @@ static bool fileExists(const std::string& path) {
 }
 
 int main(int argc, char** argv) {
-    if (argc < 2) {
-        std::cerr << "Usage: " << argv[0] << " <image_path>" << std::endl;
-        return 84;
-    }
+    const std::string imagePath = argc >= 2 ? argv[1] : "";
 
-    if (!fileExists(argv[1])) {
-        FileNotFound err(argv[1]);
+    if (!imagePath.empty() && !fileExists(imagePath)) {
+        FileNotFound err(imagePath);
         std::cerr << err;
         return err.code();
     }
 
     try {
-        gimp::Core core(argv[1]);
+        gimp::Core core(imagePath);
         core.run();
     } catch (const IError& e) {
         std::cerr << e;

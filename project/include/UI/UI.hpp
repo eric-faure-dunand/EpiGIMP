@@ -2,6 +2,7 @@
     #define UI_HPP
 
     #include <memory>
+    #include <optional>
     #include <string>
 
     #include <glad/gl.h>
@@ -10,6 +11,7 @@
     #include "imgui.h"
     #include "imgui_impl_glfw.h"
     #include "imgui_impl_opengl3.h"
+    #include "nfd.h"
     #include "Error.hpp"
     #include "canvas.hpp"
     #include "document.hpp"
@@ -39,6 +41,10 @@ class UI {
     static constexpr float CanvasMinWidth = 200.0f;
     static constexpr float SplitterWidth = 6.0f;
     static constexpr ImVec2 StatusBarPadding = ImVec2(8.0f, 4.0f);
+    static constexpr int DefaultWidth = 600;
+    static constexpr int DefaultHeight = 800;
+    static constexpr const char* UntitledProjectPath = "untitledProject.png";
+    static constexpr const char* SavePopupTitle = "Sauvegarder le projet ?";
     static constexpr ImGuiWindowFlags PanelFlags = ImGuiWindowFlags_NoMove
                                                  | ImGuiWindowFlags_NoResize
                                                  | ImGuiWindowFlags_NoCollapse
@@ -53,13 +59,16 @@ class UI {
     std::unique_ptr<Document> MyDocument;
     std::unique_ptr<IconLibrary> Icons;
 
-    char ExportPathBuffer[256] = "output.png";
+    char ExportPathBuffer[4096] = "";
     std::string StatusMessage;
     float SidePanelWidth = 260.0f;
 
     int FilterBrightness = 0;
     int FilterContrast = 0;
     bool OpenBrightnessPopup = false;
+
+    std::string PendingProjectPath;
+    bool OpenSavePopup = false;
 
     bool MouseInCanvas = false;
     bool MouseDown = false;
@@ -105,6 +114,9 @@ class UI {
     void DrawResizeOverlay(const ImVec2& origin);
     void ResizeCanvas(int width, int height);
     void SyncCanvasSize();
+    void StartProject(const std::string& imagePath);
+    void OpenPendingProject(bool save);
+    std::optional<std::string> PickImage();
 
 public:
     UI(const std::string& imagePath);

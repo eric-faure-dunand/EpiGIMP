@@ -8,7 +8,12 @@ On ouvre une image, on peint dessus sur plusieurs calques, on applique des filtr
 ## Fonctionnalités
 
 **Image**
-- Ouverture d'une image passée en argument (PNG, JPG, BMP, TGA, GIF, PSD, HDR, PNM — tout ce que lit `stb_image`)
+- Ouverture d'une image passée en argument (PNG, JPG, BMP, TGA, GIF, PSD, HDR, PNM — tout ce que lit `stb_image`) : le champ Export prend son chemin, exporter écrase donc l'image d'origine (on peut changer le chemin avant)
+- Sans argument : projet vierge de 600 × 800 px (largeur × hauteur) sur fond blanc, enregistré par défaut sous `untitledProject.png`
+- Menu *Fichier* (sélecteur de fichiers natif du système) :
+  - **Nouveau** : propose de sauvegarder le projet actuel (au chemin du champ Export), puis ouvre un projet vierge
+  - **Nouveau depuis un fichier** : comme *Nouveau*, mais le projet part de l'image choisie (le champ Export prend son chemin)
+  - **Importer** : ajoute l'image choisie comme nouveau calque, collée en haut à gauche (rognée si elle est plus grande que le document)
 - Export de l'image composée en **PNG**, **BMP** ou **JPG** (qualité 90), le format est déduit de l'extension
 
 **Calques**
@@ -56,13 +61,14 @@ Les raccourcis sont désactivés pendant la saisie dans un champ texte (ex. chem
 - Un compilateur C++20 (g++ ou clang++ récent)
 - `git` (CMake télécharge GLFW au premier build)
 - Les headers OpenGL et ceux nécessaires à GLFW (X11 et Wayland)
+- GTK3 (sélecteur de fichiers natif sous Linux)
 
 Sous Debian / Ubuntu :
 
 ```bash
 sudo apt install build-essential cmake git \
     libgl-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev \
-    libwayland-dev libxkbcommon-dev wayland-protocols
+    libwayland-dev libxkbcommon-dev wayland-protocols libgtk-3-dev
 ```
 
 ## Build
@@ -79,14 +85,15 @@ Le projet compile avec `-Wall -Wextra -Werror` : tout warning casse le build.
 ## Lancer
 
 ```bash
-./EpiGIMP chemin/vers/une/image.png
+./EpiGIMP                            # projet vierge 600 × 800, fond blanc
+./EpiGIMP chemin/vers/une/image.png  # projet ouvert depuis une image
 ```
 
 | Code de retour | Signification |
 |---|---|
 | `0` | Fermeture normale |
 | `2` | Fichier d'entrée introuvable ou illisible comme image |
-| `84` | Erreur (argument manquant, échec GLFW / OpenGL…) |
+| `84` | Erreur (échec GLFW / OpenGL / sélecteur de fichiers…) |
 
 Le chemin d'export saisi dans l'interface est relatif au dossier depuis lequel on lance le programme.
 Les icônes sont chargées depuis `assets/` via un chemin absolu fixé à la compilation, le programme peut donc être lancé depuis n'importe où.
@@ -101,6 +108,7 @@ Toutes les dépendances sont fournies avec le dépôt ou récupérées automatiq
 | glad (OpenGL 3.3 Core) | `vendor/glad/` | généré depuis https://gen.glad.sh (C, API `gl`, 3.3 Core) |
 | Dear ImGui 1.92.9 | `vendor/imgui/` | https://github.com/ocornut/imgui (avec `backends/`) |
 | stb_image / stb_image_write | `vendor/stb/` | https://github.com/nothings/stb |
+| nativefiledialog-extended 1.4.1 | téléchargée par CMake (`FetchContent`) | https://github.com/btzy/nativefiledialog-extended |
 
 Les icônes de `assets/icons/` viennent de GIMP (CC BY-SA 4.0) et de Material Icons (Apache 2.0), voir [assets/CREDITS.md](assets/CREDITS.md).
 

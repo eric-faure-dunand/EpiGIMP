@@ -6,6 +6,18 @@ Document::Document(int width, int height) : Width(width), Height(height) {
     AddLayer("Layer 1");
 }
 
+void Document::NewBlank(int width, int height) {
+    auto layer = std::make_unique<Layer>(width, height, BackgroundName);
+    layer->setBuffer(std::vector<uint8_t>(static_cast<size_t>(width) * height * 4, 255));
+
+    Width = width;
+    Height = height;
+
+    Layers.clear();
+    Layers.push_back(std::move(layer));
+    ActiveLayerIndex = 0;
+}
+
 void Document::LoadBaseLayerFromFile(const std::string& path) {
     auto layer = std::make_unique<Layer>(1, 1, BackgroundName);
     layer->LoadFromFile(path);
@@ -16,6 +28,16 @@ void Document::LoadBaseLayerFromFile(const std::string& path) {
     Layers.clear();
     Layers.push_back(std::move(layer));
     ActiveLayerIndex = 0;
+}
+
+Layer& Document::ImportLayerFromFile(const std::string& path) {
+    auto layer = std::make_unique<Layer>(1, 1, path.substr(path.find_last_of("/\\") + 1));
+    layer->LoadFromFile(path);
+    layer->Resize(Width, Height, false);
+
+    Layers.push_back(std::move(layer));
+    ActiveLayerIndex = static_cast<int>(Layers.size()) - 1;
+    return *Layers[ActiveLayerIndex];
 }
 
 Layer& Document::AddLayer(const std::string& name) {
