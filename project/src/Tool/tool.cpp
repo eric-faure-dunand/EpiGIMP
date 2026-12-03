@@ -27,7 +27,7 @@ const std::array<ToolInfo, 8>& GetTools() {
         {ToolMode::Picker, "picker", "Pipette", "O", ImGuiKey_O,
             "Cliquez sur l'image pour reprendre sa couleur comme couleur de pinceau.", false},
         {ToolMode::Selection, "selection", "Selection rectangulaire", "R", ImGuiKey_R,
-            "Glissez pour tracer un rectangle : le pinceau et la gomme n'agiront qu'a l'interieur.", false},
+            "Glissez pour tracer un rectangle : le pinceau et la gomme n'agiront qu'a l'interieur. Glissez depuis l'interieur du rectangle pour deplacer ses pixels : la zone videe devient blanche sur le calque du bas, transparente sur les autres.", false},
     }};
     return tools;
 }

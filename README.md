@@ -34,7 +34,7 @@ On ouvre une image, on peint dessus sur plusieurs calques, on applique des filtr
 | Seau | `Shift+B` | Remplit avec la couleur courante la zone autour du clic dont la couleur est proche de celle du pixel cliqué (calque actif, sans sortir de la sélection). Curseur *Tolérance* : 0 % = uniquement la même couleur, 100 % = tout. En mode masque : rend la zone visible |
 | Formes | `U` | Un clic sur le bouton ouvre le menu des formes (rond, rectangle, triangle). Maintenir le clic sur l'image : la forme s'agrandit du point de départ jusqu'au curseur, comme dans Paint, et se fige au relâchement. Contour seul, en trait plein, dont l'épaisseur suit le curseur *Taille*. En mode masque : rend le contour visible |
 | Pipette | `O` | Reprend la couleur et l'alpha de l'image sous le curseur |
-| Sélection rectangulaire | `R` | Limite le pinceau et la gomme à l'intérieur du rectangle |
+| Sélection rectangulaire | `R` | Limite le pinceau et la gomme à l'intérieur du rectangle. Glisser depuis l'intérieur du rectangle déplace ses pixels sur le calque actif, comme dans Paint : la zone vidée devient blanche sur le calque du bas et transparente sur les autres, et les pixels sont posés au relâchement (ils remplacent ce qu'ils recouvrent). En mode masque : déplace le masque, la zone vidée redevient visible |
 
 Chaque bouton de la barre d'outils affiche une infobulle avec son nom, son raccourci et ce qu'il fait.
 

@@ -214,6 +214,35 @@ void StampPencil(int centerX, int centerY, int radius, int density, bool hasClip
     }
 }
 
+void MoveBlock(std::vector<uint8_t>& pixels, int width, int height, int channels,
+    int minX, int minY, int maxX, int maxY, int offsetX, int offsetY, const uint8_t* fill) {
+    minX = std::max(minX, 0);
+    minY = std::max(minY, 0);
+    maxX = std::min(maxX, width - 1);
+    maxY = std::min(maxY, height - 1);
+    if (minX > maxX || minY > maxY)
+        return;
+
+    const size_t rowSize = static_cast<size_t>(maxX - minX + 1) * channels;
+    std::vector<uint8_t> block(rowSize * (maxY - minY + 1));
+    for (int y = minY; y <= maxY; y++) {
+        const auto row = pixels.begin() + (static_cast<size_t>(y) * width + minX) * channels;
+        std::copy_n(row, rowSize, block.begin() + (y - minY) * rowSize);
+        for (size_t i = 0; i < rowSize; i++)
+            row[i] = fill[i % channels];
+    }
+
+    const int fromX = std::max(minX, -offsetX);
+    const int toX = std::min(maxX, width - 1 - offsetX);
+    if (fromX > toX)
+        return;
+    for (int y = std::max(minY, -offsetY); y <= std::min(maxY, height - 1 - offsetY); y++) {
+        std::copy_n(block.begin() + (y - minY) * rowSize + static_cast<size_t>(fromX - minX) * channels,
+            static_cast<size_t>(toX - fromX + 1) * channels,
+            pixels.begin() + (static_cast<size_t>(y + offsetY) * width + fromX + offsetX) * channels);
+    }
+}
+
 }
 
 Layer::Layer(int width, int height, const std::string& name) : Width(width), Height(height), Name(name) {
@@ -381,6 +410,16 @@ void Layer::FloodFillMask(int x, int y, uint8_t value, int tolerance,
         [&](size_t index) {
             Mask[index] = value;
         });
+}
+
+void Layer::MoveRegion(int minX, int minY, int maxX, int maxY, int offsetX, int offsetY,
+    uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
+    const uint8_t fill[4] = {r, g, b, a};
+    MoveBlock(Buffer, Width, Height, 4, minX, minY, maxX, maxY, offsetX, offsetY, fill);
+}
+
+void Layer::MoveMaskRegion(int minX, int minY, int maxX, int maxY, int offsetX, int offsetY, uint8_t value) {
+    MoveBlock(Mask, Width, Height, 1, minX, minY, maxX, maxY, offsetX, offsetY, &value);
 }
 
 void Layer::LoadFromFile(const std::string& path) {

@@ -60,6 +60,10 @@ public:
     void DrawMaskShape(Shape shape, int fromX, int fromY, int toX, int toY, int radius, uint8_t value,
         bool hasClip = false, int clipMinX = 0, int clipMinY = 0, int clipMaxX = 0, int clipMaxY = 0);
 
+    void MoveRegion(int minX, int minY, int maxX, int maxY, int offsetX, int offsetY,
+        uint8_t r, uint8_t g, uint8_t b, uint8_t a);
+    void MoveMaskRegion(int minX, int minY, int maxX, int maxY, int offsetX, int offsetY, uint8_t value);
+
     void LoadFromFile(const std::string& path);
     void Resize(int width, int height, bool fillWhite);
 

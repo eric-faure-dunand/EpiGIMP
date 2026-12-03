@@ -104,6 +104,12 @@ class UI {
     int ShapeStartX = 0;
     int ShapeStartY = 0;
     std::vector<uint8_t> ShapeBase;
+    bool SelectionMoving = false;
+    int MoveStartX = 0;
+    int MoveStartY = 0;
+    int MoveFromX = 0;
+    int MoveFromY = 0;
+    std::vector<uint8_t> MoveBase;
     ToolMode CurrentTool = ToolMode::Brush;
     bool EditingMask = false;
     bool PickingColor = false;
@@ -132,6 +138,8 @@ class UI {
     void ResizeCanvas(int width, int height);
     void SyncCanvasSize();
     void UpdateShape(const ImVec2& origin);
+    bool PressedInSelection() const;
+    void UpdateSelectionMove(const ImVec2& origin);
     void KeepCanvasCenterOnZoom();
     void DrawZoomControl();
     void StartProject(const std::string& imagePath);

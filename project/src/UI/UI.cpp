@@ -160,9 +160,9 @@ void UI::HandleShortcuts() {
             CurrentTool = tool.Mode;
     }
 
-    if (!ShapeDragging && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_Z))
+    if (!ShapeDragging && !SelectionMoving && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_Z))
         MyHistory->Undo();
-    if (!ShapeDragging && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_Y))
+    if (!ShapeDragging && !SelectionMoving && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_Y))
         MyHistory->Redo();
     if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_A))
         HasSelection = false;
@@ -423,6 +423,8 @@ void UI::DrawCanvas() {
 
     if (CurrentTool == ToolMode::Shape || ShapeDragging) {
         UpdateShape(origin);
+    } else if (SelectionMoving || PressedInSelection()) {
+        UpdateSelectionMove(origin);
     } else if (MouseInCanvas && (MouseDown || MouseDragging)) {
         if (CurrentTool == ToolMode::Selection) {
             if (StrokeStarted) {
@@ -542,6 +544,63 @@ void UI::UpdateShape(const ImVec2& origin) {
     if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
         ShapeDragging = false;
         ShapeBase.clear();
+    }
+}
+
+bool UI::PressedInSelection() const {
+    return CurrentTool == ToolMode::Selection && HasSelection && MouseInCanvas && StrokeStarted
+        && MousePixelX >= SelectionMinX && MousePixelX <= SelectionMaxX
+        && MousePixelY >= SelectionMinY && MousePixelY <= SelectionMaxY;
+}
+
+void UI::UpdateSelectionMove(const ImVec2& origin) {
+    Layer* active = MyDocument->getActiveLayer();
+    if (!active)
+        return;
+
+    const ImVec2 mouse = ImGui::GetMousePos();
+    const float zoom = ZoomPercent / 100.0f;
+    const int mouseX = static_cast<int>(std::floor((mouse.x - origin.x) / zoom));
+    const int mouseY = static_cast<int>(std::floor((mouse.y - origin.y) / zoom));
+
+    if (!SelectionMoving) {
+        SaveUndoSnapshot();
+        MoveBase = EditingMask ? active->getMask() : active->getBuffer();
+        MoveStartX = mouseX;
+        MoveStartY = mouseY;
+        MoveFromX = SelectionMinX;
+        MoveFromY = SelectionMinY;
+        SelectionMoving = true;
+    }
+
+    const int width = SelectionMaxX - SelectionMinX;
+    const int height = SelectionMaxY - SelectionMinY;
+    const int offsetX = mouseX - MoveStartX;
+    const int offsetY = mouseY - MoveStartY;
+
+    if (EditingMask) {
+        active->setMask(MoveBase);
+        active->MoveMaskRegion(MoveFromX, MoveFromY, MoveFromX + width, MoveFromY + height, offsetX, offsetY, 255);
+    } else {
+        const uint8_t fill = MyDocument->getActiveLayerIndex() == 0 ? 255 : 0;
+        active->setBuffer(MoveBase);
+        active->MoveRegion(MoveFromX, MoveFromY, MoveFromX + width, MoveFromY + height, offsetX, offsetY,
+            fill, fill, fill, fill);
+    }
+    SelectionMinX = MoveFromX + offsetX;
+    SelectionMinY = MoveFromY + offsetY;
+    SelectionMaxX = SelectionMinX + width;
+    SelectionMaxY = SelectionMinY + height;
+
+    if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+        SelectionMoving = false;
+        MoveBase.clear();
+        SelectionMinX = std::max(SelectionMinX, 0);
+        SelectionMinY = std::max(SelectionMinY, 0);
+        SelectionMaxX = std::min(SelectionMaxX, MyDocument->getWidth() - 1);
+        SelectionMaxY = std::min(SelectionMaxY, MyDocument->getHeight() - 1);
+        if (SelectionMinX > SelectionMaxX || SelectionMinY > SelectionMaxY)
+            HasSelection = false;
     }
 }
 
