@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include "helpers.hpp"
 #include "layer.hpp"
@@ -267,5 +268,99 @@ TEST_CASE("Layer : seau en mode masque", "[layer]") {
     CHECK(layer.getMask()[0] == 255);
     CHECK(layer.getMask()[1] == 255);
     CHECK(layer.getMask()[3] == 0);
+    CHECK(CountPainted(layer.getBuffer()) == 0);
+}
+
+TEST_CASE("Layer : forme reduite a un point", "[layer]") {
+    Layer brush(11, 11, "Calque");
+    brush.DrawBrush(5, 5, 2, 255, 0, 0, 255);
+
+    const gimp::Shape shape = GENERATE(gimp::Shape::Ellipse, gimp::Shape::Rectangle, gimp::Shape::Triangle);
+    Layer layer(11, 11, "Calque");
+    layer.DrawShape(shape, 5, 5, 5, 5, 2, 255, 0, 0, 255);
+
+    CHECK(layer.getBuffer() == brush.getBuffer());
+}
+
+TEST_CASE("Layer : contour du rectangle", "[layer]") {
+    Layer layer(12, 10, "Calque");
+    layer.DrawShape(gimp::Shape::Rectangle, 2, 2, 9, 7, 1, 255, 0, 0, 255);
+
+    CHECK(PixelAt(layer.getBuffer(), 12, 2, 2) == "(255,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 12, 9, 7) == "(255,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 12, 5, 2) == "(255,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 12, 2, 4) == "(255,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 12, 1, 4) == "(255,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 12, 1, 1) == "(0,0,0,0)");
+    CHECK(PixelAt(layer.getBuffer(), 12, 5, 4) == "(0,0,0,0)");
+    CHECK(PixelAt(layer.getBuffer(), 12, 11, 9) == "(0,0,0,0)");
+
+    Layer reversed(12, 10, "Calque");
+    reversed.DrawShape(gimp::Shape::Rectangle, 9, 7, 2, 2, 1, 255, 0, 0, 255);
+    CHECK(reversed.getBuffer() == layer.getBuffer());
+}
+
+TEST_CASE("Layer : epaisseur du contour suit la taille", "[layer]") {
+    Layer layer(20, 20, "Calque");
+    layer.DrawShape(gimp::Shape::Rectangle, 4, 4, 15, 15, 3, 255, 0, 0, 255);
+
+    CHECK(PixelAt(layer.getBuffer(), 20, 10, 1) == "(255,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 20, 10, 7) == "(255,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 20, 10, 0) == "(0,0,0,0)");
+    CHECK(PixelAt(layer.getBuffer(), 20, 10, 8) == "(0,0,0,0)");
+}
+
+TEST_CASE("Layer : contour du rond", "[layer]") {
+    Layer layer(21, 15, "Calque");
+    layer.DrawShape(gimp::Shape::Ellipse, 0, 0, 20, 14, 1, 255, 0, 0, 255);
+
+    CHECK(PixelAt(layer.getBuffer(), 21, 10, 0) == "(255,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 21, 10, 14) == "(255,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 21, 0, 7) == "(255,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 21, 20, 7) == "(255,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 21, 10, 7) == "(0,0,0,0)");
+    CHECK(PixelAt(layer.getBuffer(), 21, 0, 0) == "(0,0,0,0)");
+    CHECK(PixelAt(layer.getBuffer(), 21, 20, 14) == "(0,0,0,0)");
+}
+
+TEST_CASE("Layer : contour du triangle", "[layer]") {
+    Layer layer(21, 11, "Calque");
+    layer.DrawShape(gimp::Shape::Triangle, 0, 0, 20, 10, 1, 255, 0, 0, 255);
+
+    CHECK(PixelAt(layer.getBuffer(), 21, 10, 0) == "(255,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 21, 0, 10) == "(255,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 21, 20, 10) == "(255,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 21, 10, 10) == "(255,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 21, 0, 0) == "(0,0,0,0)");
+    CHECK(PixelAt(layer.getBuffer(), 21, 20, 0) == "(0,0,0,0)");
+    CHECK(PixelAt(layer.getBuffer(), 21, 10, 6) == "(0,0,0,0)");
+}
+
+TEST_CASE("Layer : forme limitee a la selection et hors du calque", "[layer]") {
+    Layer layer(12, 10, "Calque");
+
+    SECTION("selection") {
+        layer.DrawShape(gimp::Shape::Rectangle, 2, 2, 9, 7, 1, 255, 0, 0, 255, true, 0, 0, 5, 9);
+        CHECK(PixelAt(layer.getBuffer(), 12, 2, 4) == "(255,0,0,255)");
+        CHECK(PixelAt(layer.getBuffer(), 12, 9, 4) == "(0,0,0,0)");
+    }
+    SECTION("forme qui depasse du calque") {
+        layer.DrawShape(gimp::Shape::Rectangle, -10, -10, 5, 5, 1, 255, 0, 0, 255);
+        CHECK(PixelAt(layer.getBuffer(), 12, 5, 0) == "(255,0,0,255)");
+        CHECK(PixelAt(layer.getBuffer(), 12, 0, 5) == "(255,0,0,255)");
+        CHECK(PixelAt(layer.getBuffer(), 12, 8, 8) == "(0,0,0,0)");
+    }
+    SECTION("forme tres loin du calque") {
+        layer.DrawShape(gimp::Shape::Ellipse, -5000, -5000, 5000, 5000, 50, 255, 0, 0, 255);
+        CHECK(CountPainted(layer.getBuffer()) == 0);
+    }
+}
+
+TEST_CASE("Layer : forme en mode masque", "[layer]") {
+    Layer layer(8, 8, "Calque");
+    layer.DrawMaskShape(gimp::Shape::Rectangle, 1, 1, 6, 6, 1, 0);
+
+    CHECK(layer.getMask()[1 * 8 + 1] == 0);
+    CHECK(layer.getMask()[3 * 8 + 3] == 255);
     CHECK(CountPainted(layer.getBuffer()) == 0);
 }
