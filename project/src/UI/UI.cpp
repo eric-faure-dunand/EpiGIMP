@@ -153,9 +153,9 @@ void UI::HandleShortcuts() {
             CurrentTool = tool.Mode;
     }
 
-    if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_Z))
+    if (!ShapeDragging && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_Z))
         MyHistory->Undo();
-    if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_Y))
+    if (!ShapeDragging && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_Y))
         MyHistory->Redo();
     if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_A))
         HasSelection = false;

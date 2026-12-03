@@ -112,7 +112,7 @@ std::vector<Point> ShapeOutline(Shape shape, int fromX, int fromY, int toX, int 
     const double radiusX = (right - left) / 2.0;
     const double radiusY = (bottom - top) / 2.0;
     const double segmentLength = std::max(3.0, radius / 2.0);
-    const int steps = std::clamp(static_cast<int>(std::ceil(2.0 * std::numbers::pi * std::max(radiusX, radiusY) / segmentLength)), 12, 720);
+    const int steps = (std::clamp(static_cast<int>(std::ceil(2.0 * std::numbers::pi * std::max(radiusX, radiusY) / segmentLength)), 12, 720) + 3) / 4 * 4;
 
     std::vector<Point> points;
     points.reserve(steps);
