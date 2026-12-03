@@ -364,3 +364,68 @@ TEST_CASE("Layer : forme en mode masque", "[layer]") {
     CHECK(layer.getMask()[3 * 8 + 3] == 255);
     CHECK(CountPainted(layer.getBuffer()) == 0);
 }
+
+TEST_CASE("Layer : deplacement d'une zone vers un endroit libre", "[layer]") {
+    Layer layer(6, 4, "Calque");
+    layer.SetPixel(1, 1, 255, 0, 0, 255);
+    layer.SetPixel(2, 1, 0, 255, 0, 255);
+    layer.MoveRegion(1, 1, 2, 2, 2, 1, 0, 0, 0, 0);
+
+    CHECK(PixelAt(layer.getBuffer(), 6, 3, 2) == "(255,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 6, 4, 2) == "(0,255,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 6, 1, 1) == "(0,0,0,0)");
+    CHECK(PixelAt(layer.getBuffer(), 6, 2, 1) == "(0,0,0,0)");
+    CHECK(CountPainted(layer.getBuffer()) == 2);
+}
+
+TEST_CASE("Layer : deplacement remplit la zone videe avec la couleur donnee", "[layer]") {
+    Layer layer(5, 5, "Background");
+    layer.SetPixel(0, 0, 10, 20, 30, 255);
+    layer.MoveRegion(0, 0, 1, 1, 3, 3, 255, 255, 255, 255);
+
+    CHECK(PixelAt(layer.getBuffer(), 5, 3, 3) == "(10,20,30,255)");
+    CHECK(PixelAt(layer.getBuffer(), 5, 0, 0) == "(255,255,255,255)");
+    CHECK(PixelAt(layer.getBuffer(), 5, 1, 1) == "(255,255,255,255)");
+    CHECK(PixelAt(layer.getBuffer(), 5, 2, 2) == "(0,0,0,0)");
+}
+
+TEST_CASE("Layer : deplacement qui chevauche la zone de depart", "[layer]") {
+    Layer layer(5, 1, "Calque");
+    for (int x = 0; x < 3; x++)
+        layer.SetPixel(x, 0, static_cast<uint8_t>(10 * (x + 1)), 0, 0, 255);
+    layer.MoveRegion(0, 0, 2, 0, 1, 0, 0, 0, 0, 0);
+
+    CHECK(PixelAt(layer.getBuffer(), 5, 0, 0) == "(0,0,0,0)");
+    CHECK(PixelAt(layer.getBuffer(), 5, 1, 0) == "(10,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 5, 2, 0) == "(20,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 5, 3, 0) == "(30,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 5, 4, 0) == "(0,0,0,0)");
+}
+
+TEST_CASE("Layer : deplacement hors du calque", "[layer]") {
+    Layer layer(4, 4, "Calque");
+    for (int y = 0; y < 2; y++)
+        for (int x = 0; x < 2; x++)
+            layer.SetPixel(x, y, 255, 0, 0, 255);
+
+    SECTION("en partie dehors : seule la partie dans le calque reste") {
+        layer.MoveRegion(0, 0, 1, 1, 3, -1, 0, 0, 0, 0);
+        CHECK(PixelAt(layer.getBuffer(), 4, 3, 0) == "(255,0,0,255)");
+        CHECK(CountPainted(layer.getBuffer()) == 1);
+    }
+    SECTION("entierement dehors : la zone est perdue") {
+        layer.MoveRegion(0, 0, 1, 1, -5, 0, 0, 0, 0, 0);
+        CHECK(CountPainted(layer.getBuffer()) == 0);
+    }
+}
+
+TEST_CASE("Layer : deplacement du masque", "[layer]") {
+    Layer layer(4, 4, "Calque");
+    layer.SetMaskPixel(0, 0, 0);
+    layer.MoveMaskRegion(0, 0, 1, 1, 2, 2, 255);
+
+    CHECK(layer.getMask()[2 * 4 + 2] == 0);
+    CHECK(layer.getMask()[0] == 255);
+    CHECK(std::count(layer.getMask().begin(), layer.getMask().end(), 0) == 1);
+    CHECK(CountPainted(layer.getBuffer()) == 0);
+}
