@@ -15,6 +15,9 @@
 | `deselect.png` | Material Icons — `png/content/deselect` (48dp) | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | `highlighter.png` | Material Icons — `png/editor/border_color` (48dp) | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | `pencil.png` | Material Icons — `png/content/create` (48dp) | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| `ellipse.png` | Material Icons — `png/toggle/radio_button_unchecked` (48dp) | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| `rectangle.png` | Material Icons — `png/image/crop_din` (48dp) | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| `triangle.png` | Material Icons — `png/action/change_history` (48dp) | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | `visibility.png` | Material Icons — `png/action/visibility` (48dp) | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | `visibility_off.png` | Material Icons — `png/action/visibility_off` (48dp) | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 
