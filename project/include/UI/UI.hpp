@@ -93,6 +93,7 @@ class UI {
     int PreviewHeight = 0;
 
     int BrushColor[3] = {0, 0, 0};
+    float BrushAlpha = 1.0f;
     Palette BasePalette = Palette::Base();
     Palette ColorHistory = Palette::Empty(ColorHistorySize, ColorHistorySize);
     int BrushSize = 4;
@@ -121,6 +122,7 @@ class UI {
     int SelectionMaxY = 0;
 
     uint8_t NormalizeColor(int value);
+    uint8_t BrushAlphaByte() const;
     void LoadIcons();
     void HandleShortcuts();
     float ToolbarRowHeight() const;

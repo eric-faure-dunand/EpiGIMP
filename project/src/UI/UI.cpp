@@ -117,11 +117,16 @@ uint8_t UI::NormalizeColor(int value) {
     return static_cast<uint8_t>(value);
 }
 
+uint8_t UI::BrushAlphaByte() const {
+    return static_cast<uint8_t>(std::lround(std::clamp(BrushAlpha, 0.0f, 1.0f) * 255.0f));
+}
+
 float UI::ToolbarRowHeight() const {
     const ImGuiStyle& style = ImGui::GetStyle();
     const int swatchRows = BasePalette.getRowCount() + ColorHistory.getRowCount();
     const float paletteHeight = swatchRows * SwatchSize + (swatchRows - 1) * style.ItemSpacing.y;
-    return std::max(ToolIconSize + style.FramePadding.y * 2.0f, paletteHeight);
+    const float colorHeight = ImGui::GetFrameHeight() * 2.0f + style.ItemSpacing.y;
+    return std::max({ToolIconSize + style.FramePadding.y * 2.0f, paletteHeight, colorHeight});
 }
 
 void UI::RememberBrushColor() {
@@ -460,26 +465,26 @@ void UI::DrawCanvas() {
                         uint8_t r = NormalizeColor(BrushColor[0]);
                         uint8_t g = NormalizeColor(BrushColor[1]);
                         uint8_t b = NormalizeColor(BrushColor[2]);
-                        active->DrawBrushLine(fromX, fromY, MousePixelX, MousePixelY, BrushSize, r, g, b, 255,
+                        active->DrawBrushLine(fromX, fromY, MousePixelX, MousePixelY, BrushSize, r, g, b, BrushAlphaByte(),
                             HasSelection, SelectionMinX, SelectionMinY, SelectionMaxX, SelectionMaxY);
                     } else if (CurrentTool == ToolMode::Highlighter) {
                         uint8_t r = NormalizeColor(BrushColor[0]);
                         uint8_t g = NormalizeColor(BrushColor[1]);
                         uint8_t b = NormalizeColor(BrushColor[2]);
-                        active->DrawHighlighterLine(fromX, fromY, MousePixelX, MousePixelY, BrushSize, r, g, b, 255,
+                        active->DrawHighlighterLine(fromX, fromY, MousePixelX, MousePixelY, BrushSize, r, g, b, BrushAlphaByte(),
                             HasSelection, SelectionMinX, SelectionMinY, SelectionMaxX, SelectionMaxY);
                     } else if (CurrentTool == ToolMode::Pencil) {
                         uint8_t r = NormalizeColor(BrushColor[0]);
                         uint8_t g = NormalizeColor(BrushColor[1]);
                         uint8_t b = NormalizeColor(BrushColor[2]);
-                        active->DrawPencilLine(fromX, fromY, MousePixelX, MousePixelY, BrushSize, GrainDensity, r, g, b, 255,
+                        active->DrawPencilLine(fromX, fromY, MousePixelX, MousePixelY, BrushSize, GrainDensity, r, g, b, BrushAlphaByte(),
                             HasSelection, SelectionMinX, SelectionMinY, SelectionMaxX, SelectionMaxY);
                     } else if (CurrentTool == ToolMode::Eraser) {
                         active->DrawBrushLine(fromX, fromY, MousePixelX, MousePixelY, BrushSize, 0, 0, 0, 0,
                             HasSelection, SelectionMinX, SelectionMinY, SelectionMaxX, SelectionMaxY);
                     } else if (CurrentTool == ToolMode::Bucket && StrokeStarted) {
                         active->FloodFill(MousePixelX, MousePixelY, NormalizeColor(BrushColor[0]), NormalizeColor(BrushColor[1]),
-                            NormalizeColor(BrushColor[2]), 255, FillTolerance,
+                            NormalizeColor(BrushColor[2]), BrushAlphaByte(), FillTolerance,
                             HasSelection, SelectionMinX, SelectionMinY, SelectionMaxX, SelectionMaxY);
                     } else if (CurrentTool == ToolMode::Picker) {
                         std::vector<uint8_t> flat = MyDocument->Composite();
@@ -487,6 +492,7 @@ void UI::DrawCanvas() {
                         BrushColor[0] = flat[idx + 0];
                         BrushColor[1] = flat[idx + 1];
                         BrushColor[2] = flat[idx + 2];
+                        BrushAlpha = flat[idx + 3] / 255.0f;
                         PickingColor = true;
                     }
                 }
@@ -529,7 +535,7 @@ void UI::UpdateShape(const ImVec2& origin) {
     } else {
         active->setBuffer(ShapeBase);
         active->DrawShape(CurrentShape, ShapeStartX, ShapeStartY, endX, endY, BrushSize,
-            NormalizeColor(BrushColor[0]), NormalizeColor(BrushColor[1]), NormalizeColor(BrushColor[2]), 255,
+            NormalizeColor(BrushColor[0]), NormalizeColor(BrushColor[1]), NormalizeColor(BrushColor[2]), BrushAlphaByte(),
             HasSelection, SelectionMinX, SelectionMinY, SelectionMaxX, SelectionMaxY);
     }
 
@@ -702,7 +708,7 @@ void UI::DrawToolbar() {
     Widgets::EndRibbonGroup("Historique", rowHeight);
 
     Widgets::VerticalSeparator(groupHeight);
-    Widgets::BeginRibbonGroup(frameOffset);
+    Widgets::BeginRibbonGroup(std::floor((rowHeight - ImGui::GetFrameHeight() * 2.0f - style.ItemSpacing.y) * 0.5f));
     float color[3] = {BrushColor[0] / 255.0f, BrushColor[1] / 255.0f, BrushColor[2] / 255.0f};
     ImGui::SetNextItemWidth(ColorFieldWidth);
     if (ImGui::ColorEdit3("##couleur", color, ImGuiColorEditFlags_Uint8 | ImGuiColorEditFlags_DisplayRGB | ImGuiColorEditFlags_InputRGB)) {
@@ -716,6 +722,10 @@ void UI::DrawToolbar() {
     if ((colorEdited && !pickerOpen) || (ColorPickerWasOpen && !pickerOpen))
         RememberBrushColor();
     ColorPickerWasOpen = pickerOpen;
+    Widgets::AlphaSlider("##alpha", &BrushAlpha,
+        IM_COL32(NormalizeColor(BrushColor[0]), NormalizeColor(BrushColor[1]), NormalizeColor(BrushColor[2]), 255), ColorFieldWidth);
+    Widgets::RichTooltip("Alpha", nullptr,
+        "Opacite de la couleur, de 0 (transparent) a 1 (opaque). Le pinceau, le stabilo, le crayon, le seau et les formes ecrivent cet alpha tel quel.");
     Widgets::EndRibbonGroup("Couleur", rowHeight);
 
     Widgets::VerticalSeparator(groupHeight);

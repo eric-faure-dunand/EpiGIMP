@@ -3,6 +3,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
+
+#include "imgui_internal.h"
 
 namespace gimp::Widgets {
 
@@ -60,6 +63,36 @@ void Hint(const char* text) {
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextDisabled("%s", text);
     ImGui::PopTextWrapPos();
+}
+
+bool AlphaSlider(const char* id, float* alpha, ImU32 color, float width) {
+    const ImGuiStyle& style = ImGui::GetStyle();
+    ImDrawList* drawList = ImGui::GetWindowDrawList();
+    const ImVec2 min = ImGui::GetCursorScreenPos();
+    const ImVec2 max(min.x + width, min.y + ImGui::GetFrameHeight());
+    const ImU32 opaque = color | IM_COL32_A_MASK;
+    const ImU32 transparent = color & ~IM_COL32_A_MASK;
+
+    ImGui::RenderColorRectWithAlphaCheckerboard(drawList, min, max, 0, (max.y - min.y) * 0.5f, ImVec2(0.0f, 0.0f));
+    drawList->AddRectFilledMultiColor(min, max, transparent, opaque, opaque, transparent);
+
+    char value[16];
+    std::snprintf(value, sizeof(value), "%.2f", *alpha);
+    const ImVec2 textSize = ImGui::CalcTextSize(value);
+    const float centerX = std::floor((min.x + max.x - textSize.x) * 0.5f);
+    drawList->AddRectFilled(ImVec2(centerX - style.FramePadding.x, min.y + 2.0f),
+        ImVec2(centerX + textSize.x + style.FramePadding.x, max.y - 2.0f),
+        ImGui::GetColorU32(ImGuiCol_FrameBg, 0.85f), style.FrameRounding);
+
+    ImGui::PushStyleColor(ImGuiCol_FrameBg, IM_COL32(0, 0, 0, 0));
+    ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, IM_COL32(0, 0, 0, 0));
+    ImGui::PushStyleColor(ImGuiCol_FrameBgActive, IM_COL32(0, 0, 0, 0));
+    ImGui::SetNextItemWidth(width);
+    const bool changed = ImGui::SliderFloat(id, alpha, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::PopStyleColor(3);
+
+    drawList->AddRect(min, max, ImGui::GetColorU32(ImGuiCol_Border));
+    return changed;
 }
 
 void BeginRibbonGroup(float offsetY) {
