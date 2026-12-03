@@ -409,6 +409,9 @@ void UI::DrawCanvas() {
                     } else if (CurrentTool == ToolMode::Eraser) {
                         active->DrawMaskBrushLine(fromX, fromY, MousePixelX, MousePixelY, BrushSize, 0,
                             HasSelection, SelectionMinX, SelectionMinY, SelectionMaxX, SelectionMaxY);
+                    } else if (CurrentTool == ToolMode::Bucket && StrokeStarted) {
+                        active->FloodFillMask(MousePixelX, MousePixelY, 255, FillTolerance,
+                            HasSelection, SelectionMinX, SelectionMinY, SelectionMaxX, SelectionMaxY);
                     }
                 } else {
                     if (CurrentTool == ToolMode::Brush) {
@@ -431,6 +434,10 @@ void UI::DrawCanvas() {
                             HasSelection, SelectionMinX, SelectionMinY, SelectionMaxX, SelectionMaxY);
                     } else if (CurrentTool == ToolMode::Eraser) {
                         active->DrawBrushLine(fromX, fromY, MousePixelX, MousePixelY, BrushSize, 0, 0, 0, 0,
+                            HasSelection, SelectionMinX, SelectionMinY, SelectionMaxX, SelectionMaxY);
+                    } else if (CurrentTool == ToolMode::Bucket && StrokeStarted) {
+                        active->FloodFill(MousePixelX, MousePixelY, NormalizeColor(BrushColor[0]), NormalizeColor(BrushColor[1]),
+                            NormalizeColor(BrushColor[2]), 255, FillTolerance,
                             HasSelection, SelectionMinX, SelectionMinY, SelectionMaxX, SelectionMaxY);
                     } else if (CurrentTool == ToolMode::Picker) {
                         std::vector<uint8_t> flat = MyDocument->Composite();
@@ -622,16 +629,25 @@ void UI::DrawToolbar() {
         current.UsesSize ? "Rayon du pinceau, de la gomme et du crayon, hauteur du stabilo (largeur double), en pixels. Aussi : - / + du pave numerique.": "Sans effet sur l'outil actif.");
     Widgets::EndRibbonGroup("Taille", rowHeight);
 
-    Widgets::VerticalSeparator(groupHeight);
-    Widgets::BeginRibbonGroup(frameOffset);
-    const bool pencil = CurrentTool == ToolMode::Pencil;
-    ImGui::BeginDisabled(!pencil);
-    ImGui::SetNextItemWidth(GrainSliderWidth);
-    ImGui::SliderInt("##grain", &GrainDensity, GrainDensityMin, GrainDensityMax, "%d %%", ImGuiSliderFlags_AlwaysClamp);
-    ImGui::EndDisabled();
-    Widgets::RichTooltip("Grain du crayon", nullptr,
-        pencil ? "Part des pixels peints par le crayon : 100 % peint tout, une valeur basse laisse plus de pixels non peints." : "Sans effet sur l'outil actif.");
-    Widgets::EndRibbonGroup("Grain", rowHeight);
+    if (CurrentTool == ToolMode::Pencil) {
+        Widgets::VerticalSeparator(groupHeight);
+        Widgets::BeginRibbonGroup(frameOffset);
+        ImGui::SetNextItemWidth(GrainSliderWidth);
+        ImGui::SliderInt("##grain", &GrainDensity, GrainDensityMin, GrainDensityMax, "%d %%", ImGuiSliderFlags_AlwaysClamp);
+        Widgets::RichTooltip("Grain du crayon", nullptr,
+            "Part des pixels peints par le crayon : 100 % peint tout, une valeur basse laisse plus de pixels non peints.");
+        Widgets::EndRibbonGroup("Grain", rowHeight);
+    }
+
+    if (CurrentTool == ToolMode::Bucket) {
+        Widgets::VerticalSeparator(groupHeight);
+        Widgets::BeginRibbonGroup(frameOffset);
+        ImGui::SetNextItemWidth(ToleranceSliderWidth);
+        ImGui::SliderInt("##tolerance", &FillTolerance, ToleranceMin, ToleranceMax, "%d %%", ImGuiSliderFlags_AlwaysClamp);
+        Widgets::RichTooltip("Tolerance du seau", nullptr,
+            "0 % : ne remplit que la couleur exacte du pixel clique. Plus la valeur monte, plus les couleurs proches sont remplies ; 100 % remplit tout.");
+        Widgets::EndRibbonGroup("Tolerance", rowHeight);
+    }
 }
 
 void UI::DrawStatusBar() {

@@ -35,6 +35,9 @@ class UI {
     static constexpr int GrainDensityMin = 1;
     static constexpr int GrainDensityMax = 100;
     static constexpr float GrainSliderWidth = 120.0f;
+    static constexpr int ToleranceMin = 0;
+    static constexpr int ToleranceMax = 100;
+    static constexpr float ToleranceSliderWidth = 120.0f;
     static constexpr float SwatchSize = 13.0f;
     static constexpr int ColorHistorySize = 10;
     static constexpr float SidePanelMinWidth = 200.0f;
@@ -88,6 +91,7 @@ class UI {
     Palette ColorHistory = Palette::Empty(ColorHistorySize, ColorHistorySize);
     int BrushSize = 4;
     int GrainDensity = 50;
+    int FillTolerance = 0;
     ToolMode CurrentTool = ToolMode::Brush;
     bool EditingMask = false;
     bool PickingColor = false;
