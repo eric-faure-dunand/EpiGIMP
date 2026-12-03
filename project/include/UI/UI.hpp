@@ -38,6 +38,9 @@ class UI {
     static constexpr int ToleranceMin = 0;
     static constexpr int ToleranceMax = 100;
     static constexpr float ToleranceSliderWidth = 120.0f;
+    static constexpr float ZoomMin = 12.5f;
+    static constexpr float ZoomMax = 800.0f;
+    static constexpr float ZoomSliderWidth = 120.0f;
     static constexpr float SwatchSize = 13.0f;
     static constexpr int ColorHistorySize = 10;
     static constexpr float SidePanelMinWidth = 200.0f;
@@ -82,6 +85,9 @@ class UI {
     int LastPixelX = 0;
     int LastPixelY = 0;
 
+    float ZoomPercent = 100.0f;
+    float AppliedZoomPercent = 100.0f;
+
     bool ResizingCanvas = false;
     int PreviewWidth = 0;
     int PreviewHeight = 0;
@@ -124,6 +130,8 @@ class UI {
     void ResizeCanvas(int width, int height);
     void SyncCanvasSize();
     void UpdateShape(const ImVec2& origin);
+    void KeepCanvasCenterOnZoom();
+    void DrawZoomControl();
     void StartProject(const std::string& imagePath);
     void OpenPendingProject(bool save);
     std::optional<std::string> PickImage();

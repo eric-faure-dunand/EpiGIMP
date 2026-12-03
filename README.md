@@ -15,6 +15,7 @@ On ouvre une image, on peint dessus sur plusieurs calques, on applique des filtr
   - **Nouveau depuis un fichier** : comme *Nouveau*, mais le projet part de l'image choisie (le champ Export prend son chemin)
   - **Importer** : ajoute l'image choisie comme nouveau calque, collée en haut à gauche (rognée si elle est plus grande que le document)
 - Export de l'image composée en **PNG**, **BMP** ou **JPG** (qualité 90), le format est déduit de l'extension
+- Zoom de 12,5 % à 800 %, en bas à droite de la barre d'état comme dans Paint (boutons − / + par paliers et curseur) : les pixels restent nets et la vue reste centrée
 
 **Calques**
 - Ajout / suppression de calques (le dernier calque ne peut pas être supprimé)
