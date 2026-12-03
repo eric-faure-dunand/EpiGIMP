@@ -160,3 +160,112 @@ TEST_CASE("Layer : redimensionnement", "[layer]") {
         CHECK(PixelAt(layer.getBuffer(), 1, 0, 0) == "(1,2,3,4)");
     }
 }
+
+TEST_CASE("Layer : seau remplit la zone de meme couleur", "[layer]") {
+    Layer layer(5, 3, "Calque");
+    for (int y = 0; y < 3; y++)
+        layer.SetPixel(2, y, 0, 0, 0, 255);
+
+    layer.FloodFill(0, 0, 255, 0, 0, 255, 0);
+
+    CHECK(CountPainted(layer.getBuffer()) == 9);
+    CHECK(PixelAt(layer.getBuffer(), 5, 1, 2) == "(255,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 5, 2, 1) == "(0,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 5, 3, 1) == "(0,0,0,0)");
+}
+
+TEST_CASE("Layer : seau ne passe pas en diagonale", "[layer]") {
+    Layer layer(3, 3, "Calque");
+    layer.SetPixel(1, 0, 0, 0, 0, 255);
+    layer.SetPixel(0, 1, 0, 0, 0, 255);
+
+    layer.FloodFill(0, 0, 255, 0, 0, 255, 0);
+
+    CHECK(PixelAt(layer.getBuffer(), 3, 0, 0) == "(255,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 3, 1, 1) == "(0,0,0,0)");
+    CHECK(CountPainted(layer.getBuffer()) == 3);
+}
+
+TEST_CASE("Layer : tolerance du seau", "[layer]") {
+    Layer layer(3, 1, "Calque");
+    layer.SetPixel(0, 0, 100, 100, 100, 255);
+    layer.SetPixel(1, 0, 110, 100, 100, 255);
+    layer.SetPixel(2, 0, 200, 100, 100, 255);
+
+    SECTION("0 % : uniquement la meme couleur") {
+        layer.FloodFill(0, 0, 0, 0, 255, 255, 0);
+        CHECK(PixelAt(layer.getBuffer(), 3, 0, 0) == "(0,0,255,255)");
+        CHECK(PixelAt(layer.getBuffer(), 3, 1, 0) == "(110,100,100,255)");
+    }
+    SECTION("3 % : ecart de 10 refuse") {
+        layer.FloodFill(0, 0, 0, 0, 255, 255, 3);
+        CHECK(PixelAt(layer.getBuffer(), 3, 1, 0) == "(110,100,100,255)");
+    }
+    SECTION("4 % : ecart de 10 accepte, ecart de 90 refuse") {
+        layer.FloodFill(0, 0, 0, 0, 255, 255, 4);
+        CHECK(PixelAt(layer.getBuffer(), 3, 1, 0) == "(0,0,255,255)");
+        CHECK(PixelAt(layer.getBuffer(), 3, 2, 0) == "(200,100,100,255)");
+    }
+    SECTION("100 % : tout est rempli") {
+        layer.SetPixel(1, 0, 0, 0, 0, 0);
+        layer.FloodFill(0, 0, 0, 0, 255, 255, 100);
+        CHECK(PixelAt(layer.getBuffer(), 3, 1, 0) == "(0,0,255,255)");
+        CHECK(PixelAt(layer.getBuffer(), 3, 2, 0) == "(0,0,255,255)");
+    }
+}
+
+TEST_CASE("Layer : seau avec la couleur deja presente", "[layer]") {
+    Layer layer(4, 4, "Calque");
+
+    layer.FloodFill(1, 1, 0, 0, 0, 0, 100);
+
+    CHECK(CountPainted(layer.getBuffer()) == 0);
+}
+
+TEST_CASE("Layer : seau limite a la selection et hors limites", "[layer]") {
+    Layer layer(4, 4, "Calque");
+
+    SECTION("clic dans la selection") {
+        layer.FloodFill(1, 1, 255, 0, 0, 255, 0, true, 1, 1, 2, 2);
+        CHECK(CountPainted(layer.getBuffer()) == 4);
+        CHECK(PixelAt(layer.getBuffer(), 4, 0, 0) == "(0,0,0,0)");
+        CHECK(PixelAt(layer.getBuffer(), 4, 2, 2) == "(255,0,0,255)");
+    }
+    SECTION("clic hors de la selection") {
+        layer.FloodFill(0, 0, 255, 0, 0, 255, 0, true, 1, 1, 2, 2);
+        CHECK(CountPainted(layer.getBuffer()) == 0);
+    }
+    SECTION("clic hors du calque") {
+        layer.FloodFill(-1, 0, 255, 0, 0, 255, 100);
+        layer.FloodFill(0, 4, 255, 0, 0, 255, 100);
+        CHECK(CountPainted(layer.getBuffer()) == 0);
+    }
+}
+
+TEST_CASE("Layer : seau sur une grande image", "[layer]") {
+    Layer layer(1000, 1000, "Calque");
+    for (int y = 0; y < 999; y += 2) {
+        for (int x = (y % 4 == 0) ? 0 : 1; x < ((y % 4 == 0) ? 999 : 1000); x++)
+            layer.SetPixel(x, y, 0, 0, 0, 255);
+    }
+
+    layer.FloodFill(999, 1, 255, 0, 0, 255, 0);
+
+    CHECK(CountPainted(layer.getBuffer()) == 1000 * 1000);
+    CHECK(PixelAt(layer.getBuffer(), 1000, 5, 0) == "(0,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 1000, 0, 999) == "(255,0,0,255)");
+}
+
+TEST_CASE("Layer : seau en mode masque", "[layer]") {
+    Layer layer(4, 1, "Calque");
+    layer.SetMaskPixel(0, 0, 0);
+    layer.SetMaskPixel(1, 0, 0);
+    layer.SetMaskPixel(3, 0, 0);
+
+    layer.FloodFillMask(0, 0, 255, 0);
+
+    CHECK(layer.getMask()[0] == 255);
+    CHECK(layer.getMask()[1] == 255);
+    CHECK(layer.getMask()[3] == 0);
+    CHECK(CountPainted(layer.getBuffer()) == 0);
+}

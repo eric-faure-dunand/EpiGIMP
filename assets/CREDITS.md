@@ -6,6 +6,7 @@
 |---|---|---|---|
 | `brush.png` | GIMP 2.10 — `icons/Symbolic/24/gimp-tool-paintbrush.png` | Équipe GIMP (thème Symbolic) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `eraser.png` | GIMP 2.10 — `icons/Symbolic/24/gimp-tool-eraser.png` | Équipe GIMP (thème Symbolic) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `bucket.png` | GIMP 2.10 — `icons/Symbolic/24/gimp-tool-bucket-fill.png` | Équipe GIMP (thème Symbolic) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `picker.png` | GIMP 2.10 — `icons/Symbolic/24/gimp-tool-color-picker.png` | Équipe GIMP (thème Symbolic) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `selection.png` | GIMP 2.10 — `icons/Symbolic/24/gimp-tool-rect-select.png` | Équipe GIMP (thème Symbolic) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `mask.png` | GIMP 2.10 — `icons/Symbolic/24/gimp-layer-mask.png` | Équipe GIMP (thème Symbolic) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |

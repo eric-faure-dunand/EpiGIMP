@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <utility>
 
 namespace gimp {
 
@@ -30,6 +31,60 @@ void WalkLine(int fromX, int fromY, int toX, int toY, Stamp stamp) {
         if (doubledError <= dx) {
             error += dx;
             y += stepY;
+        }
+    }
+}
+
+int ToleranceThreshold(int tolerance) {
+    return (std::clamp(tolerance, 0, 100) * 255 + 50) / 100;
+}
+
+template <typename Match, typename Paint>
+void ScanlineFill(int width, int height, int x, int y, bool hasClip,
+    int clipMinX, int clipMinY, int clipMaxX, int clipMaxY, Match matches, Paint paint) {
+    const int minX = hasClip ? std::max(clipMinX, 0) : 0;
+    const int minY = hasClip ? std::max(clipMinY, 0) : 0;
+    const int maxX = hasClip ? std::min(clipMaxX, width - 1) : width - 1;
+    const int maxY = hasClip ? std::min(clipMaxY, height - 1) : height - 1;
+    if (x < minX || x > maxX || y < minY || y > maxY)
+        return;
+
+    std::vector<uint8_t> done(static_cast<size_t>(width) * height, 0);
+    auto fillable = [&](int px, int py) {
+        const size_t index = static_cast<size_t>(py) * width + px;
+        return !done[index] && matches(index);
+    };
+
+    std::vector<std::pair<int, int>> pending = {{x, y}};
+    while (!pending.empty()) {
+        const auto [seedX, seedY] = pending.back();
+        pending.pop_back();
+        if (!fillable(seedX, seedY))
+            continue;
+
+        int left = seedX;
+        while (left > minX && fillable(left - 1, seedY))
+            left--;
+        int right = seedX;
+        while (right < maxX && fillable(right + 1, seedY))
+            right++;
+
+        for (int px = left; px <= right; px++) {
+            const size_t index = static_cast<size_t>(seedY) * width + px;
+            done[index] = 1;
+            paint(index);
+        }
+
+        for (int rowY : {seedY - 1, seedY + 1}) {
+            if (rowY < minY || rowY > maxY)
+                continue;
+            bool inSpan = false;
+            for (int px = left; px <= right; px++) {
+                const bool open = fillable(px, rowY);
+                if (open && !inSpan)
+                    pending.emplace_back(px, rowY);
+                inSpan = open;
+            }
         }
     }
 }
@@ -204,6 +259,46 @@ void Layer::DrawMaskPencilLine(int fromX, int fromY, int toX, int toY, int radiu
         StampPencil(x, y, radius, density, hasClip, clipMinX, clipMinY, clipMaxX, clipMaxY,
             [&](int pixelX, int pixelY) { SetMaskPixel(pixelX, pixelY, value); });
     });
+}
+
+void Layer::FloodFill(int x, int y, uint8_t r, uint8_t g, uint8_t b, uint8_t a, int tolerance,
+    bool hasClip, int clipMinX, int clipMinY, int clipMaxX, int clipMaxY) {
+    if (x < 0 || x >= Width || y < 0 || y >= Height)
+        return;
+
+    const size_t seedIndex = (static_cast<size_t>(y) * Width + x) * 4;
+    const uint8_t seed[4] = {Buffer[seedIndex], Buffer[seedIndex + 1], Buffer[seedIndex + 2], Buffer[seedIndex + 3]};
+    const uint8_t color[4] = {r, g, b, a};
+    const int threshold = ToleranceThreshold(tolerance);
+
+    ScanlineFill(Width, Height, x, y, hasClip, clipMinX, clipMinY, clipMaxX, clipMaxY,
+        [&](size_t index) {
+            for (int c = 0; c < 4; c++) {
+                if (std::abs(Buffer[index * 4 + c] - seed[c]) > threshold)
+                    return false;
+            }
+            return true;
+        },
+        [&](size_t index) {
+            std::copy_n(color, 4, Buffer.begin() + index * 4);
+        });
+}
+
+void Layer::FloodFillMask(int x, int y, uint8_t value, int tolerance,
+    bool hasClip, int clipMinX, int clipMinY, int clipMaxX, int clipMaxY) {
+    if (x < 0 || x >= Width || y < 0 || y >= Height)
+        return;
+
+    const uint8_t seed = Mask[static_cast<size_t>(y) * Width + x];
+    const int threshold = ToleranceThreshold(tolerance);
+
+    ScanlineFill(Width, Height, x, y, hasClip, clipMinX, clipMinY, clipMaxX, clipMaxY,
+        [&](size_t index) {
+            return std::abs(Mask[index] - seed) <= threshold;
+        },
+        [&](size_t index) {
+            Mask[index] = value;
+        });
 }
 
 void Layer::LoadFromFile(const std::string& path) {

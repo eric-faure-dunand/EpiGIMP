@@ -12,6 +12,7 @@ enum class ToolMode {
     Highlighter,
     Pencil,
     Eraser,
+    Bucket,
     Picker,
     Selection
 };
@@ -26,7 +27,7 @@ struct ToolInfo {
     bool UsesSize;
 };
 
-const std::array<ToolInfo, 6>& GetTools();
+const std::array<ToolInfo, 7>& GetTools();
 const ToolInfo& GetToolInfo(ToolMode mode);
 
 }
