@@ -36,6 +36,8 @@ constexpr ShapeOption ShapeOptions[] = {
     {Shape::Triangle, "triangle", "Triangle"},
 };
 
+constexpr float ZoomSteps[] = {12.5f, 25.0f, 50.0f, 100.0f, 200.0f, 300.0f, 400.0f, 500.0f, 600.0f, 700.0f, 800.0f};
+
 const ShapeOption& GetShapeOption(Shape kind) {
     for (const ShapeOption& option : ShapeOptions) {
         if (option.Kind == kind)
@@ -312,10 +314,11 @@ void UI::ResizeCanvas(int width, int height) {
 void UI::UpdateResizeHandles(const ImVec2& origin) {
     const int width = MyDocument->getWidth();
     const int height = MyDocument->getHeight();
+    const float zoom = ZoomPercent / 100.0f;
     bool active = false;
 
     for (const ResizeHandle& handle : ResizeHandles) {
-        ImGui::SetCursorScreenPos(ResizeHandleMin(origin, static_cast<float>(width), static_cast<float>(height), handle));
+        ImGui::SetCursorScreenPos(ResizeHandleMin(origin, width * zoom, height * zoom, handle));
         ImGui::InvisibleButton(handle.Id, ImVec2(ResizeHandleSize, ResizeHandleSize));
 
         if (ImGui::IsItemHovered() || ImGui::IsItemActive())
@@ -327,9 +330,9 @@ void UI::UpdateResizeHandles(const ImVec2& origin) {
         if (ImGui::IsItemActive()) {
             const ImVec2 drag = ImGui::GetMouseDragDelta(ImGuiMouseButton_Left, 0.0f);
             if (handle.ResizeWidth)
-                PreviewWidth = std::max(1, width + static_cast<int>(drag.x));
+                PreviewWidth = std::max(1, width + static_cast<int>(drag.x / zoom));
             if (handle.ResizeHeight)
-                PreviewHeight = std::max(1, height + static_cast<int>(drag.y));
+                PreviewHeight = std::max(1, height + static_cast<int>(drag.y / zoom));
             active = true;
         }
         if (ImGui::IsItemDeactivated() && (PreviewWidth != width || PreviewHeight != height))
@@ -340,6 +343,7 @@ void UI::UpdateResizeHandles(const ImVec2& origin) {
 
 void UI::DrawResizeOverlay(const ImVec2& origin) {
     ImDrawList* drawList = ImGui::GetWindowDrawList();
+    const float zoom = ZoomPercent / 100.0f;
     const float width = static_cast<float>(MyDocument->getWidth());
     const float height = static_cast<float>(MyDocument->getHeight());
     float shownWidth = width;
@@ -352,7 +356,8 @@ void UI::DrawResizeOverlay(const ImVec2& origin) {
         const ImU32 white = IM_COL32(255, 255, 255, 255);
         const ImU32 background = ImGui::ColorConvertFloat4ToU32(Theme::CanvasBg);
         auto fill = [&](float minX, float minY, float maxX, float maxY, ImU32 color) {
-            drawList->AddRectFilled(ImVec2(origin.x + minX, origin.y + minY), ImVec2(origin.x + maxX, origin.y + maxY), color);
+            drawList->AddRectFilled(ImVec2(origin.x + minX * zoom, origin.y + minY * zoom),
+                ImVec2(origin.x + maxX * zoom, origin.y + maxY * zoom), color);
         };
 
         if (newWidth > width)
@@ -363,36 +368,50 @@ void UI::DrawResizeOverlay(const ImVec2& origin) {
             fill(newWidth, 0.0f, width, height, background);
         if (newHeight < height)
             fill(0.0f, newHeight, sharedWidth, height, background);
-        drawList->AddRect(origin, ImVec2(origin.x + newWidth, origin.y + newHeight), ImGui::GetColorU32(ImGuiCol_CheckMark));
+        drawList->AddRect(origin, ImVec2(origin.x + newWidth * zoom, origin.y + newHeight * zoom), ImGui::GetColorU32(ImGuiCol_CheckMark));
 
         shownWidth = newWidth;
         shownHeight = newHeight;
     }
 
     for (const ResizeHandle& handle : ResizeHandles) {
-        const ImVec2 min = ResizeHandleMin(origin, shownWidth, shownHeight, handle);
+        const ImVec2 min = ResizeHandleMin(origin, shownWidth * zoom, shownHeight * zoom, handle);
         drawList->AddRectFilled(min, ImVec2(min.x + ResizeHandleSize, min.y + ResizeHandleSize),
             ImGui::GetColorU32(ImGuiCol_CheckMark));
     }
 }
 
+void UI::KeepCanvasCenterOnZoom() {
+    if (ZoomPercent == AppliedZoomPercent)
+        return;
+
+    const float ratio = ZoomPercent / AppliedZoomPercent;
+    const ImVec2 start = ImGui::GetCursorStartPos();
+    const ImVec2 half(ImGui::GetContentRegionAvail().x * 0.5f, ImGui::GetContentRegionAvail().y * 0.5f);
+    ImGui::SetScrollX((ImGui::GetScrollX() + half.x - start.x) * ratio + start.x - half.x);
+    ImGui::SetScrollY((ImGui::GetScrollY() + half.y - start.y) * ratio + start.y - half.y);
+    AppliedZoomPercent = ZoomPercent;
+}
+
 void UI::DrawCanvas() {
     SyncCanvasSize();
+    KeepCanvasCenterOnZoom();
 
+    const float zoom = ZoomPercent / 100.0f;
     const ImVec2 origin = ImGui::GetCursorScreenPos();
     UpdateResizeHandles(origin);
     ImGui::SetCursorScreenPos(origin);
 
     ImGui::Image(
         (ImTextureID)(intptr_t)MyCanvas->getTextureId(),
-        ImVec2((float)MyCanvas->getWidth(), (float)MyCanvas->getHeight())
+        ImVec2(MyCanvas->getWidth() * zoom, MyCanvas->getHeight() * zoom)
     );
     DrawResizeOverlay(origin);
 
     if (HasSelection) {
         ImVec2 imageOrigin = ImGui::GetItemRectMin();
-        ImVec2 rectMin(imageOrigin.x + SelectionMinX, imageOrigin.y + SelectionMinY);
-        ImVec2 rectMax(imageOrigin.x + SelectionMaxX + 1, imageOrigin.y + SelectionMaxY + 1);
+        ImVec2 rectMin(imageOrigin.x + SelectionMinX * zoom, imageOrigin.y + SelectionMinY * zoom);
+        ImVec2 rectMax(imageOrigin.x + (SelectionMaxX + 1) * zoom, imageOrigin.y + (SelectionMaxY + 1) * zoom);
         ImGui::GetWindowDrawList()->AddRect(rectMin, rectMax, IM_COL32(255, 255, 0, 255), 0.0f, 0, 2.0f);
     }
 
@@ -500,8 +519,9 @@ void UI::UpdateShape(const ImVec2& origin) {
     }
 
     const ImVec2 mouse = ImGui::GetMousePos();
-    const int endX = static_cast<int>(std::floor(mouse.x - origin.x));
-    const int endY = static_cast<int>(std::floor(mouse.y - origin.y));
+    const float zoom = ZoomPercent / 100.0f;
+    const int endX = static_cast<int>(std::floor((mouse.x - origin.x) / zoom));
+    const int endY = static_cast<int>(std::floor((mouse.y - origin.y) / zoom));
 
     if (EditingMask) {
         active->setMask(ShapeBase);
@@ -534,8 +554,9 @@ void UI::UpdateCanvasMouseInput() {
     ImVec2 imageOrigin = ImGui::GetItemRectMin();
     ImVec2 mousePos = ImGui::GetMousePos();
 
-    float localX = mousePos.x - imageOrigin.x;
-    float localY = mousePos.y - imageOrigin.y;
+    const float zoom = ZoomPercent / 100.0f;
+    float localX = (mousePos.x - imageOrigin.x) / zoom;
+    float localY = (mousePos.y - imageOrigin.y) / zoom;
 
     if (localX < 0.0f) localX = 0.0f;
     if (localY < 0.0f) localY = 0.0f;
@@ -752,6 +773,48 @@ void UI::DrawStatusBar() {
         Widgets::VerticalSeparator(ImGui::GetTextLineHeight());
         ImGui::TextUnformatted(StatusMessage.c_str());
     }
+    DrawZoomControl();
+}
+
+void UI::DrawZoomControl() {
+    const ImGuiStyle& style = ImGui::GetStyle();
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(style.FramePadding.x, 0.0f));
+
+    const float width = ImGui::CalcTextSize("-").x + ImGui::CalcTextSize("+").x + style.FramePadding.x * 4.0f
+        + ZoomSliderWidth + style.ItemSpacing.x * 2.0f;
+    ImGui::SameLine();
+    const float avail = ImGui::GetContentRegionAvail().x;
+    if (avail > width)
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + avail - width);
+
+    if (ImGui::Button("-")) {
+        for (auto step = std::rbegin(ZoomSteps); step != std::rend(ZoomSteps); ++step) {
+            if (*step < ZoomPercent) {
+                ZoomPercent = *step;
+                break;
+            }
+        }
+    }
+    Widgets::RichTooltip("Zoom arriere");
+
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(ZoomSliderWidth);
+    ImGui::SliderFloat("##zoom", &ZoomPercent, ZoomMin, ZoomMax, "%.0f %%",
+        ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_NoRoundToFormat | ImGuiSliderFlags_AlwaysClamp);
+    Widgets::RichTooltip("Zoom", nullptr, "Agrandit ou reduit l'affichage de l'image, de 12,5 % a 800 %.");
+
+    ImGui::SameLine();
+    if (ImGui::Button("+")) {
+        for (float step : ZoomSteps) {
+            if (step > ZoomPercent) {
+                ZoomPercent = step;
+                break;
+            }
+        }
+    }
+    Widgets::RichTooltip("Zoom avant");
+
+    ImGui::PopStyleVar();
 }
 
 void UI::DrawMenuBar() {
