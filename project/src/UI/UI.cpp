@@ -241,7 +241,7 @@ void UI::DrawWorkspace() {
 
     ImGui::PushStyleColor(ImGuiCol_ChildBg, Theme::CanvasBg);
     ImGui::BeginChild("CanvasArea", ImVec2(avail.x - SidePanelWidth - SplitterWidth, avail.y),
-        ImGuiChildFlags_AlwaysUseWindowPadding);
+        ImGuiChildFlags_AlwaysUseWindowPadding, ImGuiWindowFlags_HorizontalScrollbar);
     ImGui::PopStyleColor();
     DrawCanvas();
     ImGui::EndChild();
@@ -386,10 +386,9 @@ void UI::KeepCanvasCenterOnZoom() {
         return;
 
     const float ratio = ZoomPercent / AppliedZoomPercent;
-    const ImVec2 start = ImGui::GetCursorStartPos();
     const ImVec2 half(ImGui::GetContentRegionAvail().x * 0.5f, ImGui::GetContentRegionAvail().y * 0.5f);
-    ImGui::SetScrollX((ImGui::GetScrollX() + half.x - start.x) * ratio + start.x - half.x);
-    ImGui::SetScrollY((ImGui::GetScrollY() + half.y - start.y) * ratio + start.y - half.y);
+    ImGui::SetScrollX((ImGui::GetScrollX() + half.x) * ratio - half.x);
+    ImGui::SetScrollY((ImGui::GetScrollY() + half.y) * ratio - half.y);
     AppliedZoomPercent = ZoomPercent;
 }
 
