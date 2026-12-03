@@ -20,6 +20,14 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(glfw)
 
+FetchContent_Declare(
+    Catch2
+    GIT_REPOSITORY https://github.com/catchorg/Catch2.git
+    GIT_TAG        v3.16.1
+)
+FetchContent_MakeAvailable(Catch2)
+list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
+
 add_library(glad STATIC vendor/glad/src/gl.c)
 target_include_directories(glad PUBLIC vendor/glad/include)
 
@@ -37,13 +45,14 @@ target_include_directories(imgui PUBLIC ${IMGUI_DIR} ${IMGUI_DIR}/backends)
 target_link_libraries(imgui PUBLIC glfw OpenGL::GL)
 
 file(GLOB_RECURSE PROJECT_SRCS ${CMAKE_SOURCE_DIR}/project/src/*.cpp)
+list(REMOVE_ITEM PROJECT_SRCS ${CMAKE_SOURCE_DIR}/project/src/main.cpp)
 
-add_executable(EpiGIMP ${PROJECT_SRCS})
+add_library(EpiGIMPLib STATIC ${PROJECT_SRCS})
 
-target_include_directories(EpiGIMP SYSTEM PRIVATE vendor/stb)
+target_include_directories(EpiGIMPLib SYSTEM PUBLIC vendor/stb)
 
-target_include_directories(EpiGIMP
-    PRIVATE
+target_include_directories(EpiGIMPLib
+    PUBLIC
         project/include
         project/include/Error
         project/include/Core
@@ -61,21 +70,32 @@ target_include_directories(EpiGIMP
         project/include/History
 )
 
-target_compile_definitions(EpiGIMP
+target_compile_definitions(EpiGIMPLib
     PRIVATE
         EPIGIMP_ASSETS_DIR="${CMAKE_SOURCE_DIR}/assets"
 )
 
 if(MSVC)
-    target_compile_options(EpiGIMP PRIVATE /W4 /WX)
+    target_compile_options(EpiGIMPLib PUBLIC /W4 /WX)
 else()
-    target_compile_options(EpiGIMP PRIVATE -Wall -Wextra -Werror)
+    target_compile_options(EpiGIMPLib PUBLIC -Wall -Wextra -Werror)
 endif()
 
-target_link_libraries(EpiGIMP
-    PRIVATE
+target_link_libraries(EpiGIMPLib
+    PUBLIC
         glfw
         glad
         imgui
         OpenGL::GL
 )
+
+add_executable(EpiGIMP project/src/main.cpp)
+target_link_libraries(EpiGIMP PRIVATE EpiGIMPLib)
+
+file(GLOB TEST_SRCS ${CMAKE_SOURCE_DIR}/project/tests/*.cpp)
+add_executable(EpiGIMPTests ${TEST_SRCS})
+target_link_libraries(EpiGIMPTests PRIVATE EpiGIMPLib Catch2::Catch2WithMain)
+
+enable_testing()
+include(Catch)
+catch_discover_tests(EpiGIMPTests)

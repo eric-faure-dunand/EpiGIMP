@@ -3,3 +3,4 @@ EpiGIMP
 imgui.ini
 *.png
 !assets/**/*.png
+EpiGIMPTests
