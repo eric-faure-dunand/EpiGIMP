@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 
 namespace gimp {
 
@@ -59,18 +60,21 @@ UI::UI(const std::string& imagePath) {
     ImGui_ImplGlfw_InitForOpenGL(Window, true);
     ImGui_ImplOpenGL3_Init("#version 330");
 
+    if (NFD_Init() != NFD_OKAY)
+        throw Error(std::string("Impossible d'initialiser le selecteur de fichiers: ") + NFD_GetError());
+
     Icons = std::make_unique<IconLibrary>(EPIGIMP_ASSETS_DIR "/icons");
     LoadIcons();
 
     MyDocument = std::make_unique<Document>(1, 1);
-    MyDocument->LoadBaseLayerFromFile(imagePath);
-    MyHistory = std::make_unique<History>(*MyDocument, HistoryDepth);
+    StartProject(imagePath);
 
     MyCanvas = std::make_unique<Canvas>(MyDocument->getWidth(), MyDocument->getHeight());
     MyCanvas->UpdateTexture(MyDocument->Composite());
 }
 
 UI::~UI() {
+    NFD_Quit();
     MyCanvas.reset();
     Icons.reset();
 
@@ -236,6 +240,45 @@ void UI::SyncCanvasSize() {
     MyCanvas->Resize(MyDocument->getWidth(), MyDocument->getHeight());
     MyCanvas->UpdateTexture(MyDocument->Composite());
     HasSelection = false;
+}
+
+void UI::StartProject(const std::string& imagePath) {
+    if (imagePath.empty())
+        MyDocument->NewBlank(DefaultWidth, DefaultHeight);
+    else
+        MyDocument->LoadBaseLayerFromFile(imagePath);
+
+    std::snprintf(ExportPathBuffer, sizeof(ExportPathBuffer), "%s",
+        imagePath.empty() ? UntitledProjectPath : imagePath.c_str());
+    MyHistory = std::make_unique<History>(*MyDocument, HistoryDepth);
+    LayerCounter = 1;
+    HasSelection = false;
+}
+
+void UI::OpenPendingProject(bool save) {
+    try {
+        if (save)
+            MyDocument->SaveToFile(ExportPathBuffer);
+        StartProject(PendingProjectPath);
+        StatusMessage = PendingProjectPath.empty() ? "Nouveau projet" : "Ouvert: " + PendingProjectPath;
+    } catch (const IError& e) {
+        StatusMessage = std::string("Erreur: ") + e.what();
+    }
+}
+
+std::optional<std::string> UI::PickImage() {
+    const nfdu8filteritem_t filter = {"Images", "png,jpg,jpeg,bmp,tga,gif,psd,hdr,pnm,ppm,pgm"};
+    nfdu8char_t* outPath = nullptr;
+    const nfdresult_t result = NFD_OpenDialogU8(&outPath, &filter, 1, nullptr);
+
+    if (result == NFD_ERROR)
+        StatusMessage = std::string("Erreur: ") + NFD_GetError();
+    if (result != NFD_OKAY)
+        return std::nullopt;
+
+    std::string path = outPath;
+    NFD_FreePathU8(outPath);
+    return path;
 }
 
 void UI::ResizeCanvas(int width, int height) {
@@ -612,6 +655,29 @@ void UI::DrawStatusBar() {
 
 void UI::DrawMenuBar() {
     if (ImGui::BeginMainMenuBar()) {
+        if (ImGui::BeginMenu("Fichier")) {
+            if (ImGui::MenuItem("Nouveau")) {
+                PendingProjectPath.clear();
+                OpenSavePopup = true;
+            }
+            if (ImGui::MenuItem("Nouveau depuis un fichier...")) {
+                if (std::optional<std::string> path = PickImage()) {
+                    PendingProjectPath = *path;
+                    OpenSavePopup = true;
+                }
+            }
+            ImGui::Separator();
+            if (ImGui::MenuItem("Importer...")) {
+                if (std::optional<std::string> path = PickImage()) {
+                    try {
+                        StatusMessage = "Importe: " + MyDocument->ImportLayerFromFile(*path).getName();
+                    } catch (const IError& e) {
+                        StatusMessage = std::string("Erreur: ") + e.what();
+                    }
+                }
+            }
+            ImGui::EndMenu();
+        }
         if (ImGui::BeginMenu("Filtres")) {
             Layer* active = MyDocument->getActiveLayer();
 
@@ -631,6 +697,29 @@ void UI::DrawMenuBar() {
             ImGui::EndMenu();
         }
         ImGui::EndMainMenuBar();
+    }
+
+    if (OpenSavePopup) {
+        ImGui::OpenPopup(SavePopupTitle);
+        OpenSavePopup = false;
+    }
+
+    if (ImGui::BeginPopupModal(SavePopupTitle, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::Text("Sauvegarder le projet actuel dans %s ?", ExportPathBuffer);
+
+        if (ImGui::Button("Oui")) {
+            OpenPendingProject(true);
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Non")) {
+            OpenPendingProject(false);
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Annuler"))
+            ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
     }
 
     if (OpenBrightnessPopup) {
