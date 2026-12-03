@@ -31,6 +31,7 @@ On ouvre une image, on peint dessus sur plusieurs calques, on applique des filtr
 | Crayon | `C` | Peint en laissant des pixels non peints (grain fixe, densité réglée par le curseur *Grain*). En mode masque : rend la zone visible |
 | Gomme | `Shift+E` | Rend les pixels transparents. En mode masque : cache la zone |
 | Seau | `Shift+B` | Remplit avec la couleur courante la zone autour du clic dont la couleur est proche de celle du pixel cliqué (calque actif, sans sortir de la sélection). Curseur *Tolérance* : 0 % = uniquement la même couleur, 100 % = tout. En mode masque : rend la zone visible |
+| Formes | `U` | Un clic sur le bouton ouvre le menu des formes (rond, rectangle, triangle). Maintenir le clic sur l'image : la forme s'agrandit du point de départ jusqu'au curseur, comme dans Paint, et se fige au relâchement. Contour seul, en trait plein, dont l'épaisseur suit le curseur *Taille*. En mode masque : rend le contour visible |
 | Pipette | `O` | Reprend la couleur de l'image sous le curseur |
 | Sélection rectangulaire | `R` | Limite le pinceau et la gomme à l'intérieur du rectangle |
 
@@ -48,7 +49,7 @@ Chaque bouton de la barre d'outils affiche une infobulle avec son nom, son racco
 
 | Action | Raccourci |
 |---|---|
-| Pinceau / Stabilo / Crayon / Gomme / Seau / Pipette / Sélection | `P` / `H` / `C` / `Shift+E` / `Shift+B` / `O` / `R` |
+| Pinceau / Stabilo / Crayon / Gomme / Seau / Formes / Pipette / Sélection | `P` / `H` / `C` / `Shift+E` / `Shift+B` / `U` / `O` / `R` |
 | Annuler | `Ctrl+Z` |
 | Rétablir | `Ctrl+Y` |
 | Désélectionner | `Ctrl+Shift+A` |
