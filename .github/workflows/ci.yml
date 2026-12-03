@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build-test:
+    name: Build & tests (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-latest
+          - name: Windows
+            os: windows-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Dependances Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libwayland-dev libxkbcommon-dev wayland-protocols
+
+      - name: Configuration
+        id: configure
+        run: |
+          mkdir -p ci-results
+          cmake -S . -B build 2>&1 | tee ci-results/configure.log
+
+      - name: Compilation
+        id: build
+        run: cmake --build build --config Debug --parallel 2>&1 | tee ci-results/build.log
+
+      - name: Tests
+        id: tests
+        working-directory: build
+        run: ctest -C Debug --no-tests=error --output-on-failure --output-junit ../ci-results/junit.xml
+
+      - name: Statut
+        if: always()
+        run: |
+          mkdir -p ci-results
+          cat > ci-results/status.json <<EOF
+          {"configure": "${{ steps.configure.outcome }}", "build": "${{ steps.build.outcome }}", "tests": "${{ steps.tests.outcome }}"}
+          EOF
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: results-${{ matrix.name }}
+          path: ci-results/
+
+  discord:
+    name: Rapport Discord
+    needs: build-test
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          pattern: results-*
+          path: results
+
+      - name: Envoi Discord
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 .github/scripts/discord_report.py results
