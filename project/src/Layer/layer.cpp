@@ -1,7 +1,9 @@
 #include "layer.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
+#include <numbers>
 #include <utility>
 
 namespace gimp {
@@ -87,6 +89,74 @@ void ScanlineFill(int width, int height, int x, int y, bool hasClip,
             }
         }
     }
+}
+
+struct Point {
+    double X;
+    double Y;
+};
+
+std::vector<Point> ShapeOutline(Shape shape, int fromX, int fromY, int toX, int toY, int radius) {
+    const double left = std::min(fromX, toX);
+    const double right = std::max(fromX, toX);
+    const double top = std::min(fromY, toY);
+    const double bottom = std::max(fromY, toY);
+
+    if (shape == Shape::Rectangle)
+        return {{left, top}, {right, top}, {right, bottom}, {left, bottom}};
+    if (shape == Shape::Triangle)
+        return {{(left + right) / 2.0, top}, {right, bottom}, {left, bottom}};
+
+    const double centerX = (left + right) / 2.0;
+    const double centerY = (top + bottom) / 2.0;
+    const double radiusX = (right - left) / 2.0;
+    const double radiusY = (bottom - top) / 2.0;
+    const double segmentLength = std::max(3.0, radius / 2.0);
+    const int steps = std::clamp(static_cast<int>(std::ceil(2.0 * std::numbers::pi * std::max(radiusX, radiusY) / segmentLength)), 12, 720);
+
+    std::vector<Point> points;
+    points.reserve(steps);
+    for (int i = 0; i < steps; i++) {
+        const double angle = 2.0 * std::numbers::pi * i / steps;
+        points.push_back({centerX + radiusX * std::cos(angle), centerY + radiusY * std::sin(angle)});
+    }
+    return points;
+}
+
+template <typename Plot>
+void StampSegment(Point from, Point to, int radius, int minX, int minY, int maxX, int maxY, Plot plot) {
+    const int left = std::max(minX, static_cast<int>(std::floor(std::min(from.X, to.X))) - radius);
+    const int right = std::min(maxX, static_cast<int>(std::ceil(std::max(from.X, to.X))) + radius);
+    const int top = std::max(minY, static_cast<int>(std::floor(std::min(from.Y, to.Y))) - radius);
+    const int bottom = std::min(maxY, static_cast<int>(std::ceil(std::max(from.Y, to.Y))) + radius);
+    const double dx = to.X - from.X;
+    const double dy = to.Y - from.Y;
+    const double lengthSquared = dx * dx + dy * dy;
+    const double limit = static_cast<double>(radius) * radius;
+
+    for (int y = top; y <= bottom; y++) {
+        for (int x = left; x <= right; x++) {
+            const double t = lengthSquared > 0.0 ? std::clamp(((x - from.X) * dx + (y - from.Y) * dy) / lengthSquared, 0.0, 1.0) : 0.0;
+            const double ex = x - (from.X + t * dx);
+            const double ey = y - (from.Y + t * dy);
+            if (ex * ex + ey * ey <= limit)
+                plot(x, y);
+        }
+    }
+}
+
+template <typename Plot>
+void TraceShape(Shape shape, int fromX, int fromY, int toX, int toY, int radius, int width, int height,
+    bool hasClip, int clipMinX, int clipMinY, int clipMaxX, int clipMaxY, Plot plot) {
+    radius = std::max(radius, 1);
+    const int minX = hasClip ? std::max(clipMinX, 0) : 0;
+    const int minY = hasClip ? std::max(clipMinY, 0) : 0;
+    const int maxX = hasClip ? std::min(clipMaxX, width - 1) : width - 1;
+    const int maxY = hasClip ? std::min(clipMaxY, height - 1) : height - 1;
+
+    const std::vector<Point> outline = ShapeOutline(shape, fromX, fromY, toX, toY, radius);
+    for (size_t i = 0; i < outline.size(); i++)
+        StampSegment(outline[i], outline[(i + 1) % outline.size()], radius, minX, minY, maxX, maxY, plot);
 }
 
 template <typename Plot>
@@ -282,6 +352,18 @@ void Layer::FloodFill(int x, int y, uint8_t r, uint8_t g, uint8_t b, uint8_t a, 
         [&](size_t index) {
             std::copy_n(color, 4, Buffer.begin() + index * 4);
         });
+}
+
+void Layer::DrawShape(Shape shape, int fromX, int fromY, int toX, int toY, int radius, uint8_t r, uint8_t g, uint8_t b, uint8_t a,
+    bool hasClip, int clipMinX, int clipMinY, int clipMaxX, int clipMaxY) {
+    TraceShape(shape, fromX, fromY, toX, toY, radius, Width, Height, hasClip, clipMinX, clipMinY, clipMaxX, clipMaxY,
+        [&](int x, int y) { SetPixel(x, y, r, g, b, a); });
+}
+
+void Layer::DrawMaskShape(Shape shape, int fromX, int fromY, int toX, int toY, int radius, uint8_t value,
+    bool hasClip, int clipMinX, int clipMinY, int clipMaxX, int clipMaxY) {
+    TraceShape(shape, fromX, fromY, toX, toY, radius, Width, Height, hasClip, clipMinX, clipMinY, clipMaxX, clipMaxY,
+        [&](int x, int y) { SetMaskPixel(x, y, value); });
 }
 
 void Layer::FloodFillMask(int x, int y, uint8_t value, int tolerance,

@@ -92,6 +92,11 @@ class UI {
     int BrushSize = 4;
     int GrainDensity = 50;
     int FillTolerance = 0;
+    Shape CurrentShape = Shape::Ellipse;
+    bool ShapeDragging = false;
+    int ShapeStartX = 0;
+    int ShapeStartY = 0;
+    std::vector<uint8_t> ShapeBase;
     ToolMode CurrentTool = ToolMode::Brush;
     bool EditingMask = false;
     bool PickingColor = false;
@@ -118,6 +123,7 @@ class UI {
     void DrawResizeOverlay(const ImVec2& origin);
     void ResizeCanvas(int width, int height);
     void SyncCanvasSize();
+    void UpdateShape(const ImVec2& origin);
     void StartProject(const std::string& imagePath);
     void OpenPendingProject(bool save);
     std::optional<std::string> PickImage();
