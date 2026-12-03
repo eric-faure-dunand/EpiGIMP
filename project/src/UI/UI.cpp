@@ -24,6 +24,26 @@ constexpr ResizeHandle ResizeHandles[] = {
     {"##resize_corner", true, true, ImGuiMouseCursor_ResizeNWSE},
 };
 
+struct ShapeOption {
+    Shape Kind;
+    const char* IconName;
+    const char* Label;
+};
+
+constexpr ShapeOption ShapeOptions[] = {
+    {Shape::Ellipse, "ellipse", "Rond"},
+    {Shape::Rectangle, "rectangle", "Rectangle"},
+    {Shape::Triangle, "triangle", "Triangle"},
+};
+
+const ShapeOption& GetShapeOption(Shape kind) {
+    for (const ShapeOption& option : ShapeOptions) {
+        if (option.Kind == kind)
+            return option;
+    }
+    return ShapeOptions[0];
+}
+
 ImVec2 ResizeHandleMin(const ImVec2& origin, float width, float height, const ResizeHandle& handle) {
     const float half = ResizeHandleSize * 0.5f;
     const float centerX = handle.ResizeWidth ? width + half + ResizeHandleGap : width * 0.5f;
@@ -113,6 +133,8 @@ void UI::RememberBrushColor() {
 void UI::LoadIcons() {
     for (const ToolInfo& tool : GetTools())
         Icons->Load(tool.IconName, std::string(tool.IconName) + ".png");
+    Icons->Load("rectangle", "rectangle.png");
+    Icons->Load("triangle", "triangle.png");
     Icons->Load("mask", "mask.png");
     Icons->Load("deselect", "deselect.png");
     Icons->Load("undo", "undo.png");
@@ -376,7 +398,9 @@ void UI::DrawCanvas() {
 
     UpdateCanvasMouseInput();
 
-    if (MouseInCanvas && (MouseDown || MouseDragging)) {
+    if (CurrentTool == ToolMode::Shape || ShapeDragging) {
+        UpdateShape(origin);
+    } else if (MouseInCanvas && (MouseDown || MouseDragging)) {
         if (CurrentTool == ToolMode::Selection) {
             if (StrokeStarted) {
                 SelectionStartX = MousePixelX;
@@ -457,6 +481,42 @@ void UI::DrawCanvas() {
     if (PickingColor && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
         PickingColor = false;
         RememberBrushColor();
+    }
+}
+
+void UI::UpdateShape(const ImVec2& origin) {
+    Layer* active = MyDocument->getActiveLayer();
+    if (!active)
+        return;
+
+    if (!ShapeDragging) {
+        if (!MouseInCanvas || !StrokeStarted)
+            return;
+        SaveUndoSnapshot();
+        ShapeBase = EditingMask ? active->getMask() : active->getBuffer();
+        ShapeStartX = MousePixelX;
+        ShapeStartY = MousePixelY;
+        ShapeDragging = true;
+    }
+
+    const ImVec2 mouse = ImGui::GetMousePos();
+    const int endX = static_cast<int>(std::floor(mouse.x - origin.x));
+    const int endY = static_cast<int>(std::floor(mouse.y - origin.y));
+
+    if (EditingMask) {
+        active->setMask(ShapeBase);
+        active->DrawMaskShape(CurrentShape, ShapeStartX, ShapeStartY, endX, endY, BrushSize, 255,
+            HasSelection, SelectionMinX, SelectionMinY, SelectionMaxX, SelectionMaxY);
+    } else {
+        active->setBuffer(ShapeBase);
+        active->DrawShape(CurrentShape, ShapeStartX, ShapeStartY, endX, endY, BrushSize,
+            NormalizeColor(BrushColor[0]), NormalizeColor(BrushColor[1]), NormalizeColor(BrushColor[2]), 255,
+            HasSelection, SelectionMinX, SelectionMinY, SelectionMaxX, SelectionMaxY);
+    }
+
+    if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+        ShapeDragging = false;
+        ShapeBase.clear();
     }
 }
 
@@ -558,9 +618,34 @@ void UI::DrawToolbar() {
         if (!first)
             ImGui::SameLine();
         first = false;
-        if (Widgets::IconButton(tool.IconName, Icons->Get(tool.IconName), tool.Label, ToolIconSize, tool.Mode == CurrentTool))
+        const bool shapes = tool.Mode == ToolMode::Shape;
+        const char* iconName = shapes ? GetShapeOption(CurrentShape).IconName : tool.IconName;
+        if (Widgets::IconButton(tool.IconName, Icons->Get(iconName), tool.Label, ToolIconSize, tool.Mode == CurrentTool)) {
             CurrentTool = tool.Mode;
+            if (shapes)
+                ImGui::OpenPopup("##formes");
+        }
+        const ImVec2 menuPos(ImGui::GetItemRectMin().x, ImGui::GetItemRectMax().y);
         Widgets::RichTooltip(tool.Label, tool.ShortcutLabel, tool.Description);
+
+        if (shapes) {
+            ImGui::SetNextWindowPos(menuPos);
+            if (ImGui::BeginPopup("##formes")) {
+                bool firstShape = true;
+                for (const ShapeOption& option : ShapeOptions) {
+                    if (!firstShape)
+                        ImGui::SameLine();
+                    firstShape = false;
+                    if (Widgets::IconButton(option.IconName, Icons->Get(option.IconName), option.Label, ToolIconSize,
+                            option.Kind == CurrentShape)) {
+                        CurrentShape = option.Kind;
+                        ImGui::CloseCurrentPopup();
+                    }
+                    Widgets::RichTooltip(option.Label);
+                }
+                ImGui::EndPopup();
+            }
+        }
     }
     Widgets::EndRibbonGroup("Outils", rowHeight);
 
@@ -626,7 +711,7 @@ void UI::DrawToolbar() {
     ImGui::SliderInt("##taille", &BrushSize, BrushSizeMin, BrushSizeMax, "%d px", ImGuiSliderFlags_AlwaysClamp);
     ImGui::EndDisabled();
     Widgets::RichTooltip("Taille du pinceau", "[ / ]",
-        current.UsesSize ? "Rayon du pinceau, de la gomme et du crayon, hauteur du stabilo (largeur double), en pixels. Aussi : - / + du pave numerique.": "Sans effet sur l'outil actif.");
+        current.UsesSize ? "Rayon du pinceau, de la gomme, du crayon et du contour des formes, hauteur du stabilo (largeur double), en pixels. Aussi : - / + du pave numerique.": "Sans effet sur l'outil actif.");
     Widgets::EndRibbonGroup("Taille", rowHeight);
 
     if (CurrentTool == ToolMode::Pencil) {
