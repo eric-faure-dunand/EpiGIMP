@@ -28,6 +28,13 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(Catch2)
 list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
 
+FetchContent_Declare(
+    nfd
+    GIT_REPOSITORY https://github.com/btzy/nativefiledialog-extended.git
+    GIT_TAG        v1.4.1
+)
+FetchContent_MakeAvailable(nfd)
+
 add_library(glad STATIC vendor/glad/src/gl.c)
 target_include_directories(glad PUBLIC vendor/glad/include)
 
@@ -86,6 +93,7 @@ target_link_libraries(EpiGIMPLib
         glfw
         glad
         imgui
+        nfd
         OpenGL::GL
 )
 
