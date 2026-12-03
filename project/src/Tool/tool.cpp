@@ -2,8 +2,8 @@
 
 namespace gimp {
 
-const std::array<ToolInfo, 6>& GetTools() {
-    static const std::array<ToolInfo, 6> tools = {{
+const std::array<ToolInfo, 7>& GetTools() {
+    static const std::array<ToolInfo, 7> tools = {{
         {ToolMode::Brush, "brush", "Pinceau", "P", ImGuiKey_P,
             "Peint avec la couleur courante sur le calque actif. "
             "En mode masque : rend la zone peinte visible.", true},
@@ -16,6 +16,10 @@ const std::array<ToolInfo, 6>& GetTools() {
         {ToolMode::Eraser, "eraser", "Gomme", "Shift+E", ImGuiMod_Shift | ImGuiKey_E,
             "Efface les pixels du calque actif (transparence). "
             "En mode masque : cache la zone peinte.", true},
+        {ToolMode::Bucket, "bucket", "Seau", "Shift+B", ImGuiMod_Shift | ImGuiKey_B,
+            "Remplit avec la couleur courante la zone autour du clic dont la couleur est proche de celle du pixel clique, "
+            "sur le calque actif (seuil regle par le curseur Tolerance). "
+            "En mode masque : rend la zone visible.", false},
         {ToolMode::Picker, "picker", "Pipette", "O", ImGuiKey_O,
             "Cliquez sur l'image pour reprendre sa couleur comme couleur de pinceau.", false},
         {ToolMode::Selection, "selection", "Selection rectangulaire", "R", ImGuiKey_R,

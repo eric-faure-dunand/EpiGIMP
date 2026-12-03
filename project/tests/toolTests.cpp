@@ -29,4 +29,6 @@ TEST_CASE("Outils : informations d'un outil", "[tool]") {
     CHECK(GetToolInfo(ToolMode::Brush).UsesSize);
     CHECK_FALSE(GetToolInfo(ToolMode::Picker).UsesSize);
     CHECK_FALSE(GetToolInfo(ToolMode::Selection).UsesSize);
+    CHECK(GetToolInfo(ToolMode::Bucket).Shortcut == (ImGuiMod_Shift | ImGuiKey_B));
+    CHECK_FALSE(GetToolInfo(ToolMode::Bucket).UsesSize);
 }
