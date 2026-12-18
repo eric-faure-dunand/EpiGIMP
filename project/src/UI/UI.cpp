@@ -257,15 +257,17 @@ void UI::DrawFrame() {
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
     const ImGuiStyle& style = ImGui::GetStyle();
     const float toolbarHeight = ToolbarRowHeight() + ImGui::GetTextLineHeight()
-                              + style.ItemSpacing.y + style.WindowPadding.y * 2.0f;
+                              + style.ItemSpacing.y + style.WindowPadding.y * 2.0f
+                              + (ToolbarScrolls ? style.ScrollbarSize : 0.0f);
     const float statusBarHeight = ImGui::GetTextLineHeight() + StatusBarPadding.y * 2.0f;
     const ImVec2 origin = viewport->WorkPos;
     const ImVec2 size = viewport->WorkSize;
 
     ImGui::SetNextWindowPos(origin);
     ImGui::SetNextWindowSize(ImVec2(size.x, toolbarHeight));
-    ImGui::Begin("Toolbar", nullptr, PanelFlags);
+    ImGui::Begin("Toolbar", nullptr, ToolbarFlags);
     DrawToolbar();
+    ToolbarScrolls = ImGui::GetScrollMaxX() > 0.0f;
     ImGui::End();
 
     ImGui::SetNextWindowPos(ImVec2(origin.x, origin.y + toolbarHeight));
@@ -997,15 +999,15 @@ void UI::DrawToolbar() {
     ColorHistory.Draw("color_history", SwatchSize, style.ItemSpacing.y, BrushColor);
     Widgets::EndRibbonGroup("Palette", rowHeight);
 
-    Widgets::VerticalSeparator(groupHeight);
-    Widgets::BeginRibbonGroup(frameOffset);
-    ImGui::BeginDisabled(!current.UsesSize);
-    ImGui::SetNextItemWidth(SizeSliderWidth);
-    ImGui::SliderInt("##taille", &BrushSize, BrushSizeMin, BrushSizeMax, "%d px", ImGuiSliderFlags_AlwaysClamp);
-    ImGui::EndDisabled();
-    Widgets::RichTooltip("Taille du pinceau", "[ / ]",
-        current.UsesSize ? "Rayon du pinceau, de la gomme, du crayon et du contour des formes, hauteur du stabilo (largeur double), en pixels. Aussi : - / + du pave numerique.": "Sans effet sur l'outil actif.");
-    Widgets::EndRibbonGroup("Taille", rowHeight);
+    if (current.UsesSize) {
+        Widgets::VerticalSeparator(groupHeight);
+        Widgets::BeginRibbonGroup(frameOffset);
+        ImGui::SetNextItemWidth(SizeSliderWidth);
+        ImGui::SliderInt("##taille", &BrushSize, BrushSizeMin, BrushSizeMax, "%d px", ImGuiSliderFlags_AlwaysClamp);
+        Widgets::RichTooltip("Taille du pinceau", "[ / ]",
+            "Rayon du pinceau, de la gomme, du crayon et du contour des formes, hauteur du stabilo (largeur double), en pixels. Aussi : - / + du pave numerique.");
+        Widgets::EndRibbonGroup("Taille", rowHeight);
+    }
 
     if (CurrentTool == ToolMode::Pencil) {
         Widgets::VerticalSeparator(groupHeight);

@@ -40,6 +40,8 @@ On ouvre une image, on peint dessus sur plusieurs calques, on applique des filtr
 
 Chaque bouton de la barre d'outils affiche une infobulle avec son nom, son raccourci et ce qu'il fait.
 
+La barre d'outils n'affiche que les réglages utilisés par l'outil actif (*Taille*, *Grain* pour le crayon, *Tolérance* pour le seau). Si la fenêtre est trop étroite, une barre de défilement horizontale apparaît sous la barre d'outils (aussi Maj + molette).
+
 Sous le sélecteur RGB, la barre *Alpha* (fond en damier) règle l'opacité de la couleur de 0 (transparent) à 1 (opaque). Le pinceau, le stabilo, le crayon, le seau et les formes écrivent cet alpha tel quel dans le calque, sans le mélanger avec ce qui y est déjà peint. Sans effet en mode masque.
 
 **Filtres** (menu *Filtres*, appliqués au calque actif entier)
