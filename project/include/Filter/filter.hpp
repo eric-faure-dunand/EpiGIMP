@@ -13,6 +13,7 @@ public:
     static void Grayscale(Layer& layer);
     static void Invert(Layer& layer);
     static void BrightnessContrast(Layer& layer, int brightness, int contrast);
+    static void VibranceSaturationHue(Layer& layer, int vibrance, int saturation, int hue);
 };
 
 }

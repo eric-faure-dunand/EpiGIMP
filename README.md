@@ -47,6 +47,7 @@ Sous le sélecteur RGB, la barre *Alpha* (fond en damier) règle l'opacité de l
 - Niveaux de gris
 - Inversion des couleurs
 - Luminosité / Contraste (de -100 à +100)
+- Vibrance / Saturation / Teinte : vibrance et saturation de -100 % à +100 % (la vibrance renforce surtout les couleurs ternes, -100 % de saturation donne du gris), teinte de -180° à +180°
 
 **Historique**
 - Annuler / Rétablir sur **un seul niveau** (dernier coup de pinceau ou dernier filtre)
@@ -140,7 +141,7 @@ main ──► Core ──► UI ─────────► Document ──�
 | `Document` | Liste ordonnée des calques, calque actif, composition, chargement / export |
 | `Layer` | Buffer RGBA, masque 8 bits, dessin au pinceau avec découpe optionnelle par sélection |
 | `Canvas` | Texture OpenGL affichant le résultat composé |
-| `Filter` | Niveaux de gris, inversion, luminosité / contraste |
+| `Filter` | Niveaux de gris, inversion, luminosité / contraste, vibrance / saturation / teinte |
 | `Tool` | Table des outils : ajouter un outil = ajouter une entrée |
 | `Widgets` | Widgets ImGui réutilisables (`IconButton`, `RichTooltip`, `Hint`) |
 | `Icon` | Chargement d'icônes PNG en texture, recolorables à l'affichage |
