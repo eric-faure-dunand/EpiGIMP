@@ -18,6 +18,12 @@
 | `ellipse.png` | Material Icons — `png/toggle/radio_button_unchecked` (48dp) | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | `rectangle.png` | Material Icons — `png/image/crop_din` (48dp) | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | `triangle.png` | Material Icons — `png/action/change_history` (48dp) | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| `line.png` | Material Icons — `png/editor/horizontal_rule` (48dp) | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| `pentagon.png` | Material Icons Outlined — `png/editor/pentagon` (48dp) | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| `hexagon.png` | Material Icons Outlined — `png/editor/hexagon` (48dp) | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| `arrow.png` | Material Icons Outlined — `png/content/forward` (48dp) | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| `star.png` | Material Icons — `png/toggle/star_border` (48dp) | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| `heart.png` | Material Icons — `png/action/favorite_border` (48dp) | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | `visibility.png` | Material Icons — `png/action/visibility` (48dp) | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | `visibility_off.png` | Material Icons — `png/action/visibility_off` (48dp) | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 
