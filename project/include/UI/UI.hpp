@@ -76,6 +76,10 @@ class UI {
     int FilterBrightness = 0;
     int FilterContrast = 0;
     bool OpenBrightnessPopup = false;
+    int FilterVibrance = 0;
+    int FilterSaturation = 0;
+    int FilterHue = 0;
+    bool OpenColorPopup = false;
 
     std::string PendingProjectPath;
     bool ClosePending = false;

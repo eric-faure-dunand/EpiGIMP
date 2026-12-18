@@ -1166,6 +1166,8 @@ void UI::DrawMenuBar() {
             }
             if (ImGui::MenuItem("Luminosite / Contraste..."))
                 OpenBrightnessPopup = true;
+            if (ImGui::MenuItem("Vibrance / Saturation / Teinte..."))
+                OpenColorPopup = true;
 
             ImGui::EndMenu();
         }
@@ -1221,6 +1223,38 @@ void UI::DrawMenuBar() {
         if (ImGui::Button("Annuler")) {
             FilterBrightness = 0;
             FilterContrast = 0;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
+
+    if (OpenColorPopup) {
+        ImGui::OpenPopup("Vibrance / Saturation / Teinte");
+        OpenColorPopup = false;
+    }
+
+    if (ImGui::BeginPopupModal("Vibrance / Saturation / Teinte", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::SliderInt("Vibrance", &FilterVibrance, -100, 100, "%d %%");
+        ImGui::SliderInt("Saturation", &FilterSaturation, -100, 100, "%d %%");
+        ImGui::SliderInt("Teinte", &FilterHue, -180, 180, "%d deg");
+
+        if (ImGui::Button("Appliquer")) {
+            Layer* active = MyDocument->getActiveLayer();
+            if (active) {
+                SaveUndoSnapshot();
+                Filter::VibranceSaturationHue(*active, FilterVibrance, FilterSaturation, FilterHue);
+                StatusMessage = "Vibrance/saturation/teinte applique sur: " + active->getName();
+            }
+            FilterVibrance = 0;
+            FilterSaturation = 0;
+            FilterHue = 0;
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Annuler")) {
+            FilterVibrance = 0;
+            FilterSaturation = 0;
+            FilterHue = 0;
             ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();
