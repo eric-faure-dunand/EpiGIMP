@@ -177,8 +177,9 @@ void UI::HandleShortcuts() {
 
 void UI::DrawFrame() {
     if (glfwWindowShouldClose(Window)) {
-        ShouldClose = true;
-        return;
+        glfwSetWindowShouldClose(Window, GLFW_FALSE);
+        ClosePending = true;
+        OpenSavePopup = true;
     }
 
     glfwPollEvents();
@@ -284,15 +285,20 @@ void UI::StartProject(const std::string& imagePath) {
     HasSelection = false;
 }
 
-void UI::OpenPendingProject(bool save) {
+void UI::ResolveSavePopup(bool save) {
     try {
         if (save)
             MyDocument->SaveToFile(ExportPathBuffer);
+        if (ClosePending) {
+            ShouldClose = true;
+            return;
+        }
         StartProject(PendingProjectPath);
         StatusMessage = PendingProjectPath.empty() ? "Nouveau projet" : "Ouvert: " + PendingProjectPath;
     } catch (const IError& e) {
         StatusMessage = std::string("Erreur: ") + e.what();
     }
+    ClosePending = false;
 }
 
 std::optional<std::string> UI::PickImage() {
@@ -421,7 +427,7 @@ void UI::DrawCanvas() {
 
     UpdateCanvasMouseInput();
 
-    if (CurrentTool == ToolMode::Shape || ShapeDragging) {
+    if ((CurrentTool == ToolMode::Shape && !SelectionMoving) || ShapeDragging) {
         UpdateShape(origin);
     } else if (SelectionMoving || PressedInSelection()) {
         UpdateSelectionMove(origin);
@@ -890,11 +896,13 @@ void UI::DrawMenuBar() {
         if (ImGui::BeginMenu("Fichier")) {
             if (ImGui::MenuItem("Nouveau")) {
                 PendingProjectPath.clear();
+                ClosePending = false;
                 OpenSavePopup = true;
             }
             if (ImGui::MenuItem("Nouveau depuis un fichier...")) {
                 if (std::optional<std::string> path = PickImage()) {
                     PendingProjectPath = *path;
+                    ClosePending = false;
                     OpenSavePopup = true;
                 }
             }
@@ -940,17 +948,19 @@ void UI::DrawMenuBar() {
         ImGui::Text("Sauvegarder le projet actuel dans %s ?", ExportPathBuffer);
 
         if (ImGui::Button("Oui")) {
-            OpenPendingProject(true);
+            ResolveSavePopup(true);
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
         if (ImGui::Button("Non")) {
-            OpenPendingProject(false);
+            ResolveSavePopup(false);
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
-        if (ImGui::Button("Annuler"))
+        if (ImGui::Button("Annuler")) {
+            ClosePending = false;
             ImGui::CloseCurrentPopup();
+        }
         ImGui::EndPopup();
     }
 
