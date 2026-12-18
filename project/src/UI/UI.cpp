@@ -64,6 +64,8 @@ constexpr ShapeOption ShapeOptions[] = {
     {Shape::Heart, "heart", "Coeur"},
 };
 
+constexpr const char* LayerDragPayload = "calque";
+
 constexpr float ZoomSteps[] = {12.5f, 25.0f, 50.0f, 100.0f, 200.0f, 300.0f, 400.0f, 500.0f, 600.0f, 700.0f, 800.0f};
 
 const ShapeOption& GetShapeOption(Shape kind) {
@@ -857,6 +859,8 @@ void UI::DrawLayerPanel() {
         }
     }
 
+    int moveFrom = -1;
+    int moveTo = -1;
     for (int i = MyDocument->getLayerCount() - 1; i >= 0; i--) {
         Layer& layer = MyDocument->getLayer(i);
         ImGui::PushID(i);
@@ -872,9 +876,27 @@ void UI::DrawLayerPanel() {
         bool isActive = (i == MyDocument->getActiveLayerIndex());
         if (ImGui::Selectable(layer.getName().c_str(), isActive))
             MyDocument->setActiveLayerIndex(i);
+        if (i > 0 && ImGui::BeginDragDropSource()) {
+            ImGui::SetDragDropPayload(LayerDragPayload, &i, sizeof(i));
+            ImGui::TextUnformatted(layer.getName().c_str());
+            ImGui::EndDragDropSource();
+        }
+        if (i > 0 && ImGui::BeginDragDropTarget()) {
+            if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(LayerDragPayload)) {
+                moveFrom = *static_cast<const int*>(payload->Data);
+                moveTo = i;
+            }
+            ImGui::EndDragDropTarget();
+        }
 
         ImGui::PopID();
     }
+
+    if (moveFrom >= 0 && moveFrom != moveTo) {
+        MyDocument->MoveLayer(moveFrom, moveTo);
+        MyHistory->MoveLayer(moveFrom, moveTo);
+    }
+    Widgets::Hint("Glissez un calque sur un autre pour le deplacer. Le fond (calque du bas) reste en dessous.");
 }
 
 void UI::DrawExportPanel() {

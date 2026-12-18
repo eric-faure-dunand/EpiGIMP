@@ -115,3 +115,45 @@ TEST_CASE("Document : fond du projet vierge reste blanc au redimensionnement", "
 
     CHECK(PixelAt(doc.Composite(), 3, 2, 2) == "(255,255,255,255)");
 }
+
+TEST_CASE("Document : deplacement de calques", "[document]") {
+    Document doc(2, 2);
+    doc.AddLayer("A");
+    doc.AddLayer("B");
+
+    SECTION("le calque prend la place visee et le calque actif le suit") {
+        doc.MoveLayer(2, 0);
+        CHECK(doc.getLayer(0).getName() == "B");
+        CHECK(doc.getLayer(1).getName() == "Layer 1");
+        CHECK(doc.getLayer(2).getName() == "A");
+        CHECK(doc.getActiveLayer()->getName() == "B");
+
+        doc.MoveLayer(0, 2);
+        CHECK(doc.getLayer(0).getName() == "Layer 1");
+        CHECK(doc.getLayer(1).getName() == "A");
+        CHECK(doc.getLayer(2).getName() == "B");
+        CHECK(doc.getActiveLayer()->getName() == "B");
+    }
+    SECTION("le calque actif reste le meme quand un autre bouge") {
+        doc.setActiveLayerIndex(1);
+        doc.MoveLayer(2, 0);
+        CHECK(doc.getActiveLayerIndex() == 2);
+        CHECK(doc.getActiveLayer()->getName() == "A");
+    }
+    SECTION("index invalides sans effet") {
+        doc.MoveLayer(-1, 0);
+        doc.MoveLayer(0, 3);
+        doc.MoveLayer(1, 1);
+        CHECK(doc.getLayer(0).getName() == "Layer 1");
+        CHECK(doc.getLayer(1).getName() == "A");
+        CHECK(doc.getLayer(2).getName() == "B");
+        CHECK(doc.getActiveLayerIndex() == 2);
+    }
+    SECTION("l'ordre change la composition") {
+        doc.getLayer(1).SetPixel(0, 0, 255, 0, 0, 255);
+        doc.getLayer(2).SetPixel(0, 0, 0, 0, 255, 255);
+        CHECK(PixelAt(doc.Composite(), 2, 0, 0) == "(0,0,255,255)");
+        doc.MoveLayer(2, 1);
+        CHECK(PixelAt(doc.Composite(), 2, 0, 0) == "(255,0,0,255)");
+    }
+}

@@ -110,3 +110,39 @@ TEST_CASE("Historique : suppression de calque", "[history]") {
         CHECK_FALSE(history.canUndo());
     }
 }
+
+TEST_CASE("Historique : deplacement de calque", "[history]") {
+    Document doc(2, 2);
+    History history(doc, 5);
+    doc.AddLayer("Dessus");
+
+    SECTION("annuler un trait suit le calque deplace") {
+        history.RecordPixels(1);
+        doc.getLayer(1).SetPixel(0, 0, 1, 1, 1, 255);
+        doc.MoveLayer(1, 0);
+        history.MoveLayer(1, 0);
+
+        history.Undo();
+        CHECK(doc.getLayer(0).getName() == "Dessus");
+        CHECK(PixelAt(doc.getLayer(0).getBuffer(), 2, 0, 0) == "(0,0,0,0)");
+        history.Redo();
+        CHECK(PixelAt(doc.getLayer(0).getBuffer(), 2, 0, 0) == "(1,1,1,255)");
+        CHECK(PixelAt(doc.getLayer(1).getBuffer(), 2, 0, 0) == "(0,0,0,0)");
+    }
+    SECTION("annuler un redimensionnement apres ajout et deplacement d'un calque") {
+        doc.getLayer(0).SetPixel(1, 1, 5, 5, 5, 255);
+        history.RecordResize();
+        doc.Resize(3, 3);
+        doc.AddLayer("Nouveau");
+        doc.MoveLayer(2, 0);
+        history.MoveLayer(2, 0);
+
+        history.Undo();
+        CHECK(doc.getWidth() == 2);
+        CHECK(doc.getLayer(0).getName() == "Nouveau");
+        CHECK(doc.getLayer(0).getBuffer().size() == 16);
+        CHECK(doc.getLayer(1).getName() == "Layer 1");
+        CHECK(PixelAt(doc.getLayer(1).getBuffer(), 2, 1, 1) == "(5,5,5,255)");
+        CHECK(doc.getLayer(2).getBuffer().size() == 16);
+    }
+}

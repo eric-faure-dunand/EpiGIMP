@@ -33,6 +33,8 @@ public:
 
     Layer& AddLayer(const std::string& name);
     void RemoveLayer(int index);
+    void MoveLayer(int from, int to);
+    static int MovedIndex(int index, int from, int to);
     void Resize(int width, int height);
 
     std::vector<uint8_t> Composite() const;
