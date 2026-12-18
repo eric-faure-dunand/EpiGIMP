@@ -22,6 +22,7 @@ On ouvre une image, on peint dessus sur plusieurs calques, on applique des filtr
 **Calques**
 - Ajout / suppression de calques (le dernier calque ne peut pas être supprimé)
 - Visibilité par calque, sélection du calque actif
+- Déplacement des calques par glisser-déposer dans le panneau : un calque lâché sur un autre prend sa place (Annuler / Rétablir suivent le calque déplacé). Le fond (calque du bas) ne se déplace pas et aucun calque ne peut passer en dessous
 - Composition alpha de tous les calques visibles, du bas vers le haut
 - **Masque de calque** en niveaux de gris : blanc = visible, noir = caché
 
