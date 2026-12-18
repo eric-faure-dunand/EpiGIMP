@@ -13,7 +13,13 @@ namespace gimp {
 enum class Shape {
     Ellipse,
     Rectangle,
-    Triangle
+    Triangle,
+    Line,
+    Pentagon,
+    Hexagon,
+    Arrow,
+    Star,
+    Heart
 };
 
 class Layer {

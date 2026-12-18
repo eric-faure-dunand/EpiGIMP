@@ -379,6 +379,7 @@ TEST_CASE("Layer : sommets des nouvelles formes", "[layer]") {
         layer.DrawShape(gimp::Shape::Pentagon, 5, 5, 25, 25, 1, 255, 0, 0, 255);
         CHECK(PixelAt(layer.getBuffer(), 31, 15, 5) == "(255,0,0,255)");
         CHECK(PixelAt(layer.getBuffer(), 31, 15, 25) == "(255,0,0,255)");
+        CHECK(PixelAt(layer.getBuffer(), 31, 9, 5) == "(0,0,0,0)");
         CHECK(PixelAt(layer.getBuffer(), 31, 5, 5) == "(0,0,0,0)");
     }
     SECTION("hexagone : pointes a gauche et a droite, plat en haut et en bas") {
@@ -387,12 +388,15 @@ TEST_CASE("Layer : sommets des nouvelles formes", "[layer]") {
         CHECK(PixelAt(layer.getBuffer(), 31, 25, 10) == "(255,0,0,255)");
         CHECK(PixelAt(layer.getBuffer(), 31, 15, 5) == "(255,0,0,255)");
         CHECK(PixelAt(layer.getBuffer(), 31, 15, 15) == "(255,0,0,255)");
+        CHECK(PixelAt(layer.getBuffer(), 31, 5, 7) == "(0,0,0,0)");
         CHECK(PixelAt(layer.getBuffer(), 31, 5, 5) == "(0,0,0,0)");
     }
     SECTION("fleche : pointe a droite") {
         layer.DrawShape(gimp::Shape::Arrow, 5, 5, 25, 15, 1, 255, 0, 0, 255);
         CHECK(PixelAt(layer.getBuffer(), 31, 25, 10) == "(255,0,0,255)");
         CHECK(PixelAt(layer.getBuffer(), 31, 5, 10) == "(255,0,0,255)");
+        CHECK(PixelAt(layer.getBuffer(), 31, 16, 5) == "(255,0,0,255)");
+        CHECK(PixelAt(layer.getBuffer(), 31, 14, 5) == "(0,0,0,0)");
         CHECK(PixelAt(layer.getBuffer(), 31, 25, 5) == "(0,0,0,0)");
     }
     SECTION("etoile : pointe en haut") {

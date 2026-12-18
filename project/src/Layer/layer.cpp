@@ -96,23 +96,88 @@ struct Point {
     double Y;
 };
 
+std::vector<Point> FitToBox(const std::vector<Point>& unit, double left, double top, double right, double bottom) {
+    double minX = unit[0].X;
+    double maxX = unit[0].X;
+    double minY = unit[0].Y;
+    double maxY = unit[0].Y;
+    for (const Point& point : unit) {
+        minX = std::min(minX, point.X);
+        maxX = std::max(maxX, point.X);
+        minY = std::min(minY, point.Y);
+        maxY = std::max(maxY, point.Y);
+    }
+
+    std::vector<Point> points;
+    points.reserve(unit.size());
+    for (const Point& point : unit) {
+        points.push_back({left + (point.X - minX) / (maxX - minX) * (right - left),
+            top + (point.Y - minY) / (maxY - minY) * (bottom - top)});
+    }
+    return points;
+}
+
+std::vector<Point> RegularPolygon(int corners, double startAngle, double innerRatio) {
+    const int count = innerRatio > 0.0 ? corners * 2 : corners;
+    std::vector<Point> points;
+    points.reserve(count);
+    for (int i = 0; i < count; i++) {
+        const double angle = startAngle + 2.0 * std::numbers::pi * i / count;
+        const double length = i % 2 == 1 && innerRatio > 0.0 ? innerRatio : 1.0;
+        points.push_back({length * std::cos(angle), length * std::sin(angle)});
+    }
+    return points;
+}
+
+int CurveSteps(double radiusX, double radiusY, int radius) {
+    const double segmentLength = std::max(3.0, radius / 2.0);
+    return (std::clamp(static_cast<int>(std::ceil(2.0 * std::numbers::pi * std::max(radiusX, radiusY) / segmentLength)), 12, 720) + 3) / 4 * 4;
+}
+
 std::vector<Point> ShapeOutline(Shape shape, int fromX, int fromY, int toX, int toY, int radius) {
     const double left = std::min(fromX, toX);
     const double right = std::max(fromX, toX);
     const double top = std::min(fromY, toY);
     const double bottom = std::max(fromY, toY);
+    const double radiusX = (right - left) / 2.0;
+    const double radiusY = (bottom - top) / 2.0;
 
+    if (shape == Shape::Line) {
+        if (std::pair(fromX, fromY) > std::pair(toX, toY)) {
+            std::swap(fromX, toX);
+            std::swap(fromY, toY);
+        }
+        return {{static_cast<double>(fromX), static_cast<double>(fromY)}, {static_cast<double>(toX), static_cast<double>(toY)}};
+    }
     if (shape == Shape::Rectangle)
         return {{left, top}, {right, top}, {right, bottom}, {left, bottom}};
     if (shape == Shape::Triangle)
         return {{(left + right) / 2.0, top}, {right, bottom}, {left, bottom}};
+    if (shape == Shape::Pentagon)
+        return FitToBox(RegularPolygon(5, -std::numbers::pi / 2.0, 0.0), left, top, right, bottom);
+    if (shape == Shape::Hexagon)
+        return FitToBox(RegularPolygon(6, 0.0, 0.0), left, top, right, bottom);
+    if (shape == Shape::Star)
+        return FitToBox(RegularPolygon(5, -std::numbers::pi / 2.0, (3.0 - std::sqrt(5.0)) / 2.0), left, top, right, bottom);
+    if (shape == Shape::Arrow) {
+        return FitToBox({{0.0, 0.25}, {0.55, 0.25}, {0.55, 0.0}, {1.0, 0.5}, {0.55, 1.0}, {0.55, 0.75}, {0.0, 0.75}},
+            left, top, right, bottom);
+    }
+    if (shape == Shape::Heart) {
+        const int steps = CurveSteps(radiusX, radiusY, radius);
+        std::vector<Point> unit;
+        unit.reserve(steps);
+        for (int i = 0; i < steps; i++) {
+            const double t = 2.0 * std::numbers::pi * i / steps;
+            unit.push_back({16.0 * std::pow(std::sin(t), 3.0),
+                -(13.0 * std::cos(t) - 5.0 * std::cos(2.0 * t) - 2.0 * std::cos(3.0 * t) - std::cos(4.0 * t))});
+        }
+        return FitToBox(unit, left, top, right, bottom);
+    }
 
     const double centerX = (left + right) / 2.0;
     const double centerY = (top + bottom) / 2.0;
-    const double radiusX = (right - left) / 2.0;
-    const double radiusY = (bottom - top) / 2.0;
-    const double segmentLength = std::max(3.0, radius / 2.0);
-    const int steps = (std::clamp(static_cast<int>(std::ceil(2.0 * std::numbers::pi * std::max(radiusX, radiusY) / segmentLength)), 12, 720) + 3) / 4 * 4;
+    const int steps = CurveSteps(radiusX, radiusY, radius);
 
     std::vector<Point> points;
     points.reserve(steps);
@@ -155,7 +220,8 @@ void TraceShape(Shape shape, int fromX, int fromY, int toX, int toY, int radius,
     const int maxY = hasClip ? std::min(clipMaxY, height - 1) : height - 1;
 
     const std::vector<Point> outline = ShapeOutline(shape, fromX, fromY, toX, toY, radius);
-    for (size_t i = 0; i < outline.size(); i++)
+    const size_t segments = shape == Shape::Line ? 1 : outline.size();
+    for (size_t i = 0; i < segments; i++)
         StampSegment(outline[i], outline[(i + 1) % outline.size()], radius, minX, minY, maxX, maxY, plot);
 }
 
