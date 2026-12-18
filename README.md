@@ -14,6 +14,7 @@ On ouvre une image, on peint dessus sur plusieurs calques, on applique des filtr
   - **Nouveau** : propose de sauvegarder le projet actuel (au chemin du champ Export), puis ouvre un projet vierge
   - **Nouveau depuis un fichier** : comme *Nouveau*, mais le projet part de l'image choisie (le champ Export prend son chemin)
   - **Importer** : ajoute l'image choisie comme nouveau calque, collée en haut à gauche (rognée si elle est plus grande que le document)
+- Menu *Sélection* : **Tout sélectionner** (`Ctrl+A`) et **Désélectionner** (`Ctrl+Shift+A`)
 - Export de l'image composée en **PNG**, **BMP** ou **JPG** (qualité 90), le format est déduit de l'extension
 - À la fermeture de la fenêtre, propose toujours de sauvegarder le projet (au chemin du champ Export) : *Oui*, *Non* ou *Annuler*. Si la sauvegarde échoue, la fenêtre reste ouverte et l'erreur s'affiche dans la barre d'état
 - Zoom de 12,5 % à 800 %, en bas à droite de la barre d'état comme dans Paint (boutons − / + par paliers et curseur) : les pixels restent nets et la vue reste centrée
@@ -35,7 +36,7 @@ On ouvre une image, on peint dessus sur plusieurs calques, on applique des filtr
 | Seau | `Shift+B` | Remplit avec la couleur courante la zone autour du clic dont la couleur est proche de celle du pixel cliqué (calque actif, sans sortir de la sélection). Curseur *Tolérance* : 0 % = uniquement la même couleur, 100 % = tout. En mode masque : rend la zone visible |
 | Formes | `U` | Un clic sur le bouton ouvre le menu des formes (rond, rectangle, triangle). Maintenir le clic sur l'image : la forme s'agrandit du point de départ jusqu'au curseur, comme dans Paint, et se fige au relâchement. Contour seul, en trait plein, dont l'épaisseur suit le curseur *Taille*. En mode masque : rend le contour visible |
 | Pipette | `O` | Reprend la couleur et l'alpha de l'image sous le curseur |
-| Sélection rectangulaire | `R` | Limite le pinceau et la gomme à l'intérieur du rectangle. Glisser depuis l'intérieur du rectangle déplace ses pixels sur le calque actif, comme dans Paint : la zone vidée devient blanche sur le calque du bas et transparente sur les autres, et les pixels sont posés au relâchement (ils remplacent ce qu'ils recouvrent). En mode masque : déplace le masque, la zone vidée redevient visible |
+| Sélection rectangulaire | `R` | Limite le pinceau et la gomme à l'intérieur du rectangle, tracé en pointillé noir et blanc pour rester visible sur tous les fonds. Ses huit poignées (coins et milieux des bords) l'agrandissent ou la réduisent sans la refaire, et le curseur change sur les poignées et à l'intérieur pour montrer l'action possible. Une sélection de moins de 5 × 5 px est retirée au relâchement (un simple clic désélectionne). Dessiner en dehors du rectangle affiche « hors du cadre » en rouge dans la barre d'état. Glisser depuis l'intérieur du rectangle déplace ses pixels sur le calque actif, comme dans Paint : la zone vidée devient blanche sur le calque du bas et transparente sur les autres, et les pixels sont posés au relâchement (ils remplacent ce qu'ils recouvrent). En mode masque : déplace le masque, la zone vidée redevient visible |
 
 Chaque bouton de la barre d'outils affiche une infobulle avec son nom, son raccourci et ce qu'il fait.
 
@@ -56,6 +57,7 @@ Sous le sélecteur RGB, la barre *Alpha* (fond en damier) règle l'opacité de l
 | Pinceau / Stabilo / Crayon / Gomme / Seau / Formes / Pipette / Sélection | `P` / `H` / `C` / `Shift+E` / `Shift+B` / `U` / `O` / `R` |
 | Annuler | `Ctrl+Z` |
 | Rétablir | `Ctrl+Y` |
+| Tout sélectionner | `Ctrl+A` |
 | Désélectionner | `Ctrl+Shift+A` |
 | Taille du pinceau − / + | `[` / `]` ou `-` / `+` du pavé numérique |
 

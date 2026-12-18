@@ -15,6 +15,7 @@ inline constexpr ImVec4 CanvasBg = Rgb(0xC4C4C4);
 inline constexpr ImVec4 Accent = Rgb(0x6A9FD4);
 inline constexpr ImVec4 AccentLight = Rgb(0xCCE4F7);
 inline constexpr ImVec4 MaskWarning = Rgb(0xB86E00);
+inline constexpr ImVec4 OutsideWarning = Rgb(0xC62828);
 
 void Apply();
 
