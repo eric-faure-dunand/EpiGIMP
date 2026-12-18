@@ -21,7 +21,7 @@ const std::array<ToolInfo, 8>& GetTools() {
             "sur le calque actif (seuil regle par le curseur Tolerance). "
             "En mode masque : rend la zone visible.", false},
         {ToolMode::Shape, "ellipse", "Formes", "U", ImGuiKey_U,
-            "Cliquez pour choisir une forme (rond, rectangle, triangle), puis maintenez le clic sur l'image : "
+            "Cliquez pour choisir une forme (ligne, rond, rectangle, triangle, pentagone, hexagone, fleche, etoile, coeur), puis maintenez le clic sur l'image : "
             "la forme s'agrandit jusqu'au relachement. Contour plein dont l'epaisseur suit la taille. "
             "En mode masque : rend le contour visible.", true},
         {ToolMode::Picker, "picker", "Pipette", "O", ImGuiKey_O,
