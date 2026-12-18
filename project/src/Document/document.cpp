@@ -1,5 +1,7 @@
 #include "document.hpp"
 
+#include <algorithm>
+
 namespace gimp {
 
 Document::Document(int width, int height) : Width(width), Height(height) {
@@ -58,6 +60,28 @@ void Document::RemoveLayer(int index) {
     }
     if (ActiveLayerIndex >= static_cast<int>(Layers.size()))
         ActiveLayerIndex = static_cast<int>(Layers.size()) - 1;
+}
+
+void Document::MoveLayer(int from, int to) {
+    const int count = static_cast<int>(Layers.size());
+    if (from < 0 || from >= count || to < 0 || to >= count || from == to)
+        return;
+
+    if (from < to)
+        std::rotate(Layers.begin() + from, Layers.begin() + from + 1, Layers.begin() + to + 1);
+    else
+        std::rotate(Layers.begin() + to, Layers.begin() + from, Layers.begin() + from + 1);
+    ActiveLayerIndex = MovedIndex(ActiveLayerIndex, from, to);
+}
+
+int Document::MovedIndex(int index, int from, int to) {
+    if (index == from)
+        return to;
+    if (from < to && index > from && index <= to)
+        return index - 1;
+    if (from > to && index >= to && index < from)
+        return index + 1;
+    return index;
 }
 
 void Document::Resize(int width, int height) {

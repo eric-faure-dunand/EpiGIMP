@@ -91,6 +91,27 @@ void History::ForgetLayer(int layerIndex) {
     }
 }
 
+void History::MoveLayer(int from, int to) {
+    if (from < 0 || to < 0 || from == to)
+        return;
+
+    for (std::deque<Entry>* stack : {&UndoStack, &RedoStack}) {
+        for (Entry& entry : *stack) {
+            if (!entry.IsResize) {
+                entry.LayerIndex = Document::MovedIndex(entry.LayerIndex, from, to);
+                continue;
+            }
+            const size_t needed = static_cast<size_t>(std::max(from, to)) + 1;
+            if (entry.Layers.size() < needed)
+                entry.Layers.resize(needed);
+            if (from < to)
+                std::rotate(entry.Layers.begin() + from, entry.Layers.begin() + from + 1, entry.Layers.begin() + to + 1);
+            else
+                std::rotate(entry.Layers.begin() + to, entry.Layers.begin() + from, entry.Layers.begin() + from + 1);
+        }
+    }
+}
+
 void History::Undo() {
     if (UndoStack.empty())
         return;

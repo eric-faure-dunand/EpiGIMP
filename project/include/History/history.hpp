@@ -41,6 +41,7 @@ public:
     void RecordPixels(int layerIndex);
     void RecordResize();
     void ForgetLayer(int layerIndex);
+    void MoveLayer(int from, int to);
 
     void Undo();
     void Redo();
