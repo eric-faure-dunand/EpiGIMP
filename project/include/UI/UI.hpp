@@ -74,6 +74,7 @@ class UI {
     bool OpenBrightnessPopup = false;
 
     std::string PendingProjectPath;
+    bool ClosePending = false;
     bool OpenSavePopup = false;
 
     bool MouseInCanvas = false;
@@ -143,7 +144,7 @@ class UI {
     void KeepCanvasCenterOnZoom();
     void DrawZoomControl();
     void StartProject(const std::string& imagePath);
-    void OpenPendingProject(bool save);
+    void ResolveSavePopup(bool save);
     std::optional<std::string> PickImage();
 
 public:
