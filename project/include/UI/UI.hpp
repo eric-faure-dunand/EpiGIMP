@@ -59,9 +59,12 @@ class UI {
                                                  | ImGuiWindowFlags_NoBringToFrontOnFocus
                                                  | ImGuiWindowFlags_NoScrollbar
                                                  | ImGuiWindowFlags_NoScrollWithMouse;
+    static constexpr ImGuiWindowFlags ToolbarFlags = (PanelFlags & ~(ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse))
+                                                   | ImGuiWindowFlags_HorizontalScrollbar;
 
     GLFWwindow* Window = nullptr;
     bool ShouldClose = false;
+    bool ToolbarScrolls = false;
     std::unique_ptr<Canvas> MyCanvas;
     std::unique_ptr<Document> MyDocument;
     std::unique_ptr<IconLibrary> Icons;
