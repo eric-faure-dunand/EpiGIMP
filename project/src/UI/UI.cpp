@@ -53,9 +53,15 @@ struct ShapeOption {
 };
 
 constexpr ShapeOption ShapeOptions[] = {
+    {Shape::Line, "line", "Ligne"},
     {Shape::Ellipse, "ellipse", "Rond"},
     {Shape::Rectangle, "rectangle", "Rectangle"},
     {Shape::Triangle, "triangle", "Triangle"},
+    {Shape::Pentagon, "pentagon", "Pentagone"},
+    {Shape::Hexagon, "hexagon", "Hexagone"},
+    {Shape::Arrow, "arrow", "Fleche"},
+    {Shape::Star, "star", "Etoile"},
+    {Shape::Heart, "heart", "Coeur"},
 };
 
 constexpr float ZoomSteps[] = {12.5f, 25.0f, 50.0f, 100.0f, 200.0f, 300.0f, 400.0f, 500.0f, 600.0f, 700.0f, 800.0f};
@@ -194,8 +200,10 @@ void UI::RememberBrushColor() {
 void UI::LoadIcons() {
     for (const ToolInfo& tool : GetTools())
         Icons->Load(tool.IconName, std::string(tool.IconName) + ".png");
-    Icons->Load("rectangle", "rectangle.png");
-    Icons->Load("triangle", "triangle.png");
+    for (const ShapeOption& option : ShapeOptions) {
+        if (!Icons->Get(option.IconName))
+            Icons->Load(option.IconName, std::string(option.IconName) + ".png");
+    }
     Icons->Load("mask", "mask.png");
     Icons->Load("deselect", "deselect.png");
     Icons->Load("undo", "undo.png");

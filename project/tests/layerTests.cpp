@@ -275,7 +275,9 @@ TEST_CASE("Layer : forme reduite a un point", "[layer]") {
     Layer brush(11, 11, "Calque");
     brush.DrawBrush(5, 5, 2, 255, 0, 0, 255);
 
-    const gimp::Shape shape = GENERATE(gimp::Shape::Ellipse, gimp::Shape::Rectangle, gimp::Shape::Triangle);
+    const gimp::Shape shape = GENERATE(gimp::Shape::Ellipse, gimp::Shape::Rectangle, gimp::Shape::Triangle,
+        gimp::Shape::Line, gimp::Shape::Pentagon, gimp::Shape::Hexagon, gimp::Shape::Arrow, gimp::Shape::Star,
+        gimp::Shape::Heart);
     Layer layer(11, 11, "Calque");
     layer.DrawShape(shape, 5, 5, 5, 5, 2, 255, 0, 0, 255);
 
@@ -334,6 +336,79 @@ TEST_CASE("Layer : contour du triangle", "[layer]") {
     CHECK(PixelAt(layer.getBuffer(), 21, 0, 0) == "(0,0,0,0)");
     CHECK(PixelAt(layer.getBuffer(), 21, 20, 0) == "(0,0,0,0)");
     CHECK(PixelAt(layer.getBuffer(), 21, 10, 6) == "(0,0,0,0)");
+}
+
+TEST_CASE("Layer : ligne du point de depart au curseur", "[layer]") {
+    Layer layer(12, 10, "Calque");
+    layer.DrawShape(gimp::Shape::Line, 1, 1, 9, 7, 1, 255, 0, 0, 255);
+
+    CHECK(PixelAt(layer.getBuffer(), 12, 1, 1) == "(255,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 12, 9, 7) == "(255,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 12, 5, 4) == "(255,0,0,255)");
+    CHECK(PixelAt(layer.getBuffer(), 12, 9, 1) == "(0,0,0,0)");
+    CHECK(PixelAt(layer.getBuffer(), 12, 1, 7) == "(0,0,0,0)");
+
+    Layer reversed(12, 10, "Calque");
+    reversed.DrawShape(gimp::Shape::Line, 9, 7, 1, 1, 1, 255, 0, 0, 255);
+    CHECK(reversed.getBuffer() == layer.getBuffer());
+}
+
+TEST_CASE("Layer : nouvelles formes dans leur cadre et vides au centre", "[layer]") {
+    const gimp::Shape shape = GENERATE(gimp::Shape::Pentagon, gimp::Shape::Hexagon, gimp::Shape::Arrow,
+        gimp::Shape::Star, gimp::Shape::Heart);
+    Layer layer(31, 31, "Calque");
+    layer.DrawShape(shape, 5, 5, 25, 25, 1, 255, 0, 0, 255);
+
+    int outside = 0;
+    for (int y = 0; y < 31; y++) {
+        for (int x = 0; x < 31; x++) {
+            const bool inFrame = x >= 4 && x <= 26 && y >= 4 && y <= 26;
+            if (!inFrame && layer.getBuffer()[(static_cast<size_t>(y) * 31 + x) * 4 + 3] != 0)
+                outside++;
+        }
+    }
+    CHECK(CountPainted(layer.getBuffer()) > 0);
+    CHECK(outside == 0);
+    CHECK(PixelAt(layer.getBuffer(), 31, 15, 15) == "(0,0,0,0)");
+}
+
+TEST_CASE("Layer : sommets des nouvelles formes", "[layer]") {
+    Layer layer(31, 31, "Calque");
+
+    SECTION("pentagone : pointe en haut, base en bas") {
+        layer.DrawShape(gimp::Shape::Pentagon, 5, 5, 25, 25, 1, 255, 0, 0, 255);
+        CHECK(PixelAt(layer.getBuffer(), 31, 15, 5) == "(255,0,0,255)");
+        CHECK(PixelAt(layer.getBuffer(), 31, 15, 25) == "(255,0,0,255)");
+        CHECK(PixelAt(layer.getBuffer(), 31, 9, 5) == "(0,0,0,0)");
+        CHECK(PixelAt(layer.getBuffer(), 31, 5, 5) == "(0,0,0,0)");
+    }
+    SECTION("hexagone : pointes a gauche et a droite, plat en haut et en bas") {
+        layer.DrawShape(gimp::Shape::Hexagon, 5, 5, 25, 15, 1, 255, 0, 0, 255);
+        CHECK(PixelAt(layer.getBuffer(), 31, 5, 10) == "(255,0,0,255)");
+        CHECK(PixelAt(layer.getBuffer(), 31, 25, 10) == "(255,0,0,255)");
+        CHECK(PixelAt(layer.getBuffer(), 31, 15, 5) == "(255,0,0,255)");
+        CHECK(PixelAt(layer.getBuffer(), 31, 15, 15) == "(255,0,0,255)");
+        CHECK(PixelAt(layer.getBuffer(), 31, 5, 7) == "(0,0,0,0)");
+        CHECK(PixelAt(layer.getBuffer(), 31, 5, 5) == "(0,0,0,0)");
+    }
+    SECTION("fleche : pointe a droite") {
+        layer.DrawShape(gimp::Shape::Arrow, 5, 5, 25, 15, 1, 255, 0, 0, 255);
+        CHECK(PixelAt(layer.getBuffer(), 31, 25, 10) == "(255,0,0,255)");
+        CHECK(PixelAt(layer.getBuffer(), 31, 5, 10) == "(255,0,0,255)");
+        CHECK(PixelAt(layer.getBuffer(), 31, 16, 5) == "(255,0,0,255)");
+        CHECK(PixelAt(layer.getBuffer(), 31, 14, 5) == "(0,0,0,0)");
+        CHECK(PixelAt(layer.getBuffer(), 31, 25, 5) == "(0,0,0,0)");
+    }
+    SECTION("etoile : pointe en haut") {
+        layer.DrawShape(gimp::Shape::Star, 5, 5, 25, 25, 1, 255, 0, 0, 255);
+        CHECK(PixelAt(layer.getBuffer(), 31, 15, 5) == "(255,0,0,255)");
+        CHECK(PixelAt(layer.getBuffer(), 31, 5, 5) == "(0,0,0,0)");
+    }
+    SECTION("coeur : pointe en bas, creux en haut") {
+        layer.DrawShape(gimp::Shape::Heart, 5, 5, 25, 25, 1, 255, 0, 0, 255);
+        CHECK(PixelAt(layer.getBuffer(), 31, 15, 25) == "(255,0,0,255)");
+        CHECK(PixelAt(layer.getBuffer(), 31, 15, 5) == "(0,0,0,0)");
+    }
 }
 
 TEST_CASE("Layer : forme limitee a la selection et hors du calque", "[layer]") {
