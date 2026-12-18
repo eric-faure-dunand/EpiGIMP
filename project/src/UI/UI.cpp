@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <iterator>
 
 namespace gimp {
 
@@ -10,6 +11,8 @@ namespace {
 
 constexpr float ResizeHandleSize = 8.0f;
 constexpr float ResizeHandleGap = 2.0f;
+constexpr float SelectionDashLength = 4.0f;
+constexpr float SelectionHandleSize = 7.0f;
 
 struct ResizeHandle {
     const char* Id;
@@ -23,6 +26,25 @@ constexpr ResizeHandle ResizeHandles[] = {
     {"##resize_bottom", false, true, ImGuiMouseCursor_ResizeNS},
     {"##resize_corner", true, true, ImGuiMouseCursor_ResizeNWSE},
 };
+
+struct SelectionHandle {
+    int SideX;
+    int SideY;
+    ImGuiMouseCursor Cursor;
+};
+
+constexpr SelectionHandle SelectionHandles[] = {
+    {-1, -1, ImGuiMouseCursor_ResizeNWSE},
+    {1, -1, ImGuiMouseCursor_ResizeNESW},
+    {-1, 1, ImGuiMouseCursor_ResizeNESW},
+    {1, 1, ImGuiMouseCursor_ResizeNWSE},
+    {0, -1, ImGuiMouseCursor_ResizeNS},
+    {0, 1, ImGuiMouseCursor_ResizeNS},
+    {-1, 0, ImGuiMouseCursor_ResizeEW},
+    {1, 0, ImGuiMouseCursor_ResizeEW},
+};
+
+constexpr int SelectionHandleCount = static_cast<int>(std::size(SelectionHandles));
 
 struct ShapeOption {
     Shape Kind;
@@ -51,6 +73,38 @@ ImVec2 ResizeHandleMin(const ImVec2& origin, float width, float height, const Re
     const float centerX = handle.ResizeWidth ? width + half + ResizeHandleGap : width * 0.5f;
     const float centerY = handle.ResizeHeight ? height + half + ResizeHandleGap : height * 0.5f;
     return ImVec2(std::floor(origin.x + centerX - half), std::floor(origin.y + centerY - half));
+}
+
+void DrawSelectionOutline(ImDrawList* drawList, const ImVec2& rectMin, const ImVec2& rectMax) {
+    const float left = std::floor(rectMin.x);
+    const float top = std::floor(rectMin.y);
+    const float right = std::max(left + 1.0f, std::floor(rectMax.x));
+    const float bottom = std::max(top + 1.0f, std::floor(rectMax.y));
+
+    drawList->AddRectFilled(ImVec2(left, top), ImVec2(right, top + 1.0f), IM_COL32_WHITE);
+    drawList->AddRectFilled(ImVec2(left, bottom - 1.0f), ImVec2(right, bottom), IM_COL32_WHITE);
+    drawList->AddRectFilled(ImVec2(left, top), ImVec2(left + 1.0f, bottom), IM_COL32_WHITE);
+    drawList->AddRectFilled(ImVec2(right - 1.0f, top), ImVec2(right, bottom), IM_COL32_WHITE);
+    for (float x = left; x < right; x += SelectionDashLength * 2.0f) {
+        const float end = std::min(x + SelectionDashLength, right);
+        drawList->AddRectFilled(ImVec2(x, top), ImVec2(end, top + 1.0f), IM_COL32_BLACK);
+        drawList->AddRectFilled(ImVec2(x, bottom - 1.0f), ImVec2(end, bottom), IM_COL32_BLACK);
+    }
+    for (float y = top; y < bottom; y += SelectionDashLength * 2.0f) {
+        const float end = std::min(y + SelectionDashLength, bottom);
+        drawList->AddRectFilled(ImVec2(left, y), ImVec2(left + 1.0f, end), IM_COL32_BLACK);
+        drawList->AddRectFilled(ImVec2(right - 1.0f, y), ImVec2(right, end), IM_COL32_BLACK);
+    }
+}
+
+ImVec2 SelectionHandleMin(const ImVec2& rectMin, const ImVec2& rectMax, const ImVec2& imageMin, const ImVec2& imageMax,
+    const SelectionHandle& handle) {
+    const float half = std::floor(SelectionHandleSize * 0.5f);
+    const float centerX = handle.SideX < 0 ? rectMin.x : handle.SideX > 0 ? rectMax.x : (rectMin.x + rectMax.x) * 0.5f;
+    const float centerY = handle.SideY < 0 ? rectMin.y : handle.SideY > 0 ? rectMax.y : (rectMin.y + rectMax.y) * 0.5f;
+    const float x = std::clamp(centerX - half, imageMin.x, std::max(imageMin.x, imageMax.x - SelectionHandleSize));
+    const float y = std::clamp(centerY - half, imageMin.y, std::max(imageMin.y, imageMax.y - SelectionHandleSize));
+    return ImVec2(std::floor(x), std::floor(y));
 }
 
 }
@@ -156,7 +210,7 @@ void UI::HandleShortcuts() {
         return;
 
     for (const ToolInfo& tool : GetTools()) {
-        if (ImGui::IsKeyChordPressed(tool.Shortcut))
+        if (GrabbedHandle < 0 && ImGui::IsKeyChordPressed(tool.Shortcut))
             CurrentTool = tool.Mode;
     }
 
@@ -166,6 +220,8 @@ void UI::HandleShortcuts() {
         MyHistory->Redo();
     if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_A))
         HasSelection = false;
+    if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_A))
+        SelectAll();
 
     if (io.KeyMods == ImGuiMod_None) {
         if (ImGui::IsKeyPressed(ImGuiKey_LeftBracket) || ImGui::IsKeyPressed(ImGuiKey_KeypadSubtract))
@@ -413,16 +469,19 @@ void UI::DrawCanvas() {
     DrawResizeOverlay(origin);
 
     if (HasSelection) {
-        ImVec2 imageOrigin = ImGui::GetItemRectMin();
-        ImVec2 rectMin(imageOrigin.x + SelectionMinX * zoom, imageOrigin.y + SelectionMinY * zoom);
-        ImVec2 rectMax(imageOrigin.x + (SelectionMaxX + 1) * zoom, imageOrigin.y + (SelectionMaxY + 1) * zoom);
-        ImGui::GetWindowDrawList()->AddRect(rectMin, rectMax, IM_COL32(255, 255, 0, 255), 0.0f, 0, 2.0f);
+        DrawSelectionOutline(ImGui::GetWindowDrawList(), PixelToScreen(origin, SelectionMinX, SelectionMinY),
+            PixelToScreen(origin, SelectionMaxX + 1, SelectionMaxY + 1));
+        DrawSelectionHandles(origin);
     }
 
     UpdateCanvasMouseInput();
+    const int handle = HoveredSelectionHandle(origin);
+    UpdateSelectionCursor(handle);
 
-    if (CurrentTool == ToolMode::Shape || ShapeDragging) {
+    if ((CurrentTool == ToolMode::Shape && !SelectionMoving) || ShapeDragging) {
         UpdateShape(origin);
+    } else if (GrabbedHandle >= 0 || (StrokeStarted && handle >= 0)) {
+        UpdateSelectionResize(origin, handle);
     } else if (SelectionMoving || PressedInSelection()) {
         UpdateSelectionMove(origin);
     } else if (MouseInCanvas && (MouseDown || MouseDragging)) {
@@ -431,6 +490,7 @@ void UI::DrawCanvas() {
                 SelectionStartX = MousePixelX;
                 SelectionStartY = MousePixelY;
                 HasSelection = true;
+                CreatingSelection = true;
             }
             if (HasSelection) {
                 SelectionMinX = std::min(SelectionStartX, MousePixelX);
@@ -508,6 +568,12 @@ void UI::DrawCanvas() {
         PickingColor = false;
         RememberBrushColor();
     }
+
+    if (CreatingSelection && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+        CreatingSelection = false;
+        DropTinySelection();
+    }
+    DrawingOutsideSelection = IsDrawingOutsideSelection(origin);
 }
 
 void UI::UpdateShape(const ImVec2& origin) {
@@ -547,10 +613,133 @@ void UI::UpdateShape(const ImVec2& origin) {
     }
 }
 
-bool UI::PressedInSelection() const {
-    return CurrentTool == ToolMode::Selection && HasSelection && MouseInCanvas && StrokeStarted
+bool UI::MouseInSelection() const {
+    return CurrentTool == ToolMode::Selection && HasSelection && MouseInCanvas
         && MousePixelX >= SelectionMinX && MousePixelX <= SelectionMaxX
         && MousePixelY >= SelectionMinY && MousePixelY <= SelectionMaxY;
+}
+
+bool UI::PressedInSelection() const {
+    return StrokeStarted && MouseInSelection();
+}
+
+ImVec2 UI::PixelToScreen(const ImVec2& origin, int x, int y) const {
+    const float zoom = ZoomPercent / 100.0f;
+    return ImVec2(origin.x + x * zoom, origin.y + y * zoom);
+}
+
+int UI::HoveredSelectionHandle(const ImVec2& origin) const {
+    if (CurrentTool != ToolMode::Selection || !HasSelection || !MouseInCanvas || SelectionMoving)
+        return -1;
+
+    const ImVec2 rectMin = PixelToScreen(origin, SelectionMinX, SelectionMinY);
+    const ImVec2 rectMax = PixelToScreen(origin, SelectionMaxX + 1, SelectionMaxY + 1);
+    const ImVec2 imageMax = PixelToScreen(origin, MyDocument->getWidth(), MyDocument->getHeight());
+    const ImVec2 mouse = ImGui::GetMousePos();
+    for (int i = 0; i < SelectionHandleCount; i++) {
+        const ImVec2 min = SelectionHandleMin(rectMin, rectMax, origin, imageMax, SelectionHandles[i]);
+        if (mouse.x >= min.x && mouse.x < min.x + SelectionHandleSize && mouse.y >= min.y && mouse.y < min.y + SelectionHandleSize)
+            return i;
+    }
+    return -1;
+}
+
+void UI::UpdateSelectionResize(const ImVec2& origin, int handle) {
+    const ImVec2 mouse = ImGui::GetMousePos();
+    const float zoom = ZoomPercent / 100.0f;
+    const int mouseX = static_cast<int>(std::floor((mouse.x - origin.x) / zoom));
+    const int mouseY = static_cast<int>(std::floor((mouse.y - origin.y) / zoom));
+
+    if (GrabbedHandle < 0) {
+        GrabbedHandle = handle;
+        GrabStartX = mouseX;
+        GrabStartY = mouseY;
+        GrabFromMinX = SelectionMinX;
+        GrabFromMinY = SelectionMinY;
+        GrabFromMaxX = SelectionMaxX;
+        GrabFromMaxY = SelectionMaxY;
+    }
+
+    const SelectionHandle& grabbed = SelectionHandles[GrabbedHandle];
+    int minX = GrabFromMinX;
+    int maxX = GrabFromMaxX;
+    int minY = GrabFromMinY;
+    int maxY = GrabFromMaxY;
+    if (grabbed.SideX < 0)
+        minX += mouseX - GrabStartX;
+    if (grabbed.SideX > 0)
+        maxX += mouseX - GrabStartX;
+    if (grabbed.SideY < 0)
+        minY += mouseY - GrabStartY;
+    if (grabbed.SideY > 0)
+        maxY += mouseY - GrabStartY;
+
+    const int lastX = MyDocument->getWidth() - 1;
+    const int lastY = MyDocument->getHeight() - 1;
+    SelectionMinX = std::clamp(std::min(minX, maxX), 0, lastX);
+    SelectionMaxX = std::clamp(std::max(minX, maxX), 0, lastX);
+    SelectionMinY = std::clamp(std::min(minY, maxY), 0, lastY);
+    SelectionMaxY = std::clamp(std::max(minY, maxY), 0, lastY);
+
+    if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+        GrabbedHandle = -1;
+        DropTinySelection();
+    }
+}
+
+void UI::UpdateSelectionCursor(int handle) {
+    if (GrabbedHandle >= 0)
+        ImGui::SetMouseCursor(SelectionHandles[GrabbedHandle].Cursor);
+    else if (SelectionMoving || (handle < 0 && MouseInSelection()))
+        ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
+    else if (handle >= 0)
+        ImGui::SetMouseCursor(SelectionHandles[handle].Cursor);
+}
+
+void UI::DrawSelectionHandles(const ImVec2& origin) {
+    if (CurrentTool != ToolMode::Selection && GrabbedHandle < 0)
+        return;
+
+    ImDrawList* drawList = ImGui::GetWindowDrawList();
+    const ImVec2 rectMin = PixelToScreen(origin, SelectionMinX, SelectionMinY);
+    const ImVec2 rectMax = PixelToScreen(origin, SelectionMaxX + 1, SelectionMaxY + 1);
+    const ImVec2 imageMax = PixelToScreen(origin, MyDocument->getWidth(), MyDocument->getHeight());
+    for (const SelectionHandle& handle : SelectionHandles) {
+        const ImVec2 min = SelectionHandleMin(rectMin, rectMax, origin, imageMax, handle);
+        const ImVec2 max(min.x + SelectionHandleSize, min.y + SelectionHandleSize);
+        drawList->AddRectFilled(min, max, IM_COL32_WHITE);
+        drawList->AddRect(min, max, IM_COL32_BLACK);
+    }
+}
+
+void UI::DropTinySelection() {
+    if (SelectionMaxX - SelectionMinX + 1 < MinSelectionSize && SelectionMaxY - SelectionMinY + 1 < MinSelectionSize)
+        HasSelection = false;
+}
+
+bool UI::IsDrawingOutsideSelection(const ImVec2& origin) const {
+    if (!HasSelection || !ImGui::IsMouseDown(ImGuiMouseButton_Left))
+        return false;
+    const bool drawing = ShapeDragging || (MouseInCanvas && MouseDown && CurrentTool != ToolMode::Selection
+        && CurrentTool != ToolMode::Picker && CurrentTool != ToolMode::Shape);
+    if (!drawing)
+        return false;
+
+    const ImVec2 mouse = ImGui::GetMousePos();
+    const float zoom = ZoomPercent / 100.0f;
+    const int x = static_cast<int>(std::floor((mouse.x - origin.x) / zoom));
+    const int y = static_cast<int>(std::floor((mouse.y - origin.y) / zoom));
+    return x < SelectionMinX || x > SelectionMaxX || y < SelectionMinY || y > SelectionMaxY;
+}
+
+void UI::SelectAll() {
+    if (SelectionMoving || GrabbedHandle >= 0)
+        return;
+    HasSelection = true;
+    SelectionMinX = 0;
+    SelectionMinY = 0;
+    SelectionMaxX = MyDocument->getWidth() - 1;
+    SelectionMaxY = MyDocument->getHeight() - 1;
 }
 
 void UI::UpdateSelectionMove(const ImVec2& origin) {
@@ -601,6 +790,7 @@ void UI::UpdateSelectionMove(const ImVec2& origin) {
         SelectionMaxY = std::min(SelectionMaxY, MyDocument->getHeight() - 1);
         if (SelectionMinX > SelectionMaxX || SelectionMinY > SelectionMaxY)
             HasSelection = false;
+        DropTinySelection();
     }
 }
 
@@ -837,6 +1027,10 @@ void UI::DrawStatusBar() {
         ImGui::TextDisabled("- selection %dx%d px",
             SelectionMaxX - SelectionMinX + 1, SelectionMaxY - SelectionMinY + 1);
     }
+    if (DrawingOutsideSelection) {
+        ImGui::SameLine();
+        ImGui::TextColored(Theme::OutsideWarning, "- hors du cadre");
+    }
     if (!StatusMessage.empty()) {
         Widgets::VerticalSeparator(ImGui::GetTextLineHeight());
         ImGui::TextUnformatted(StatusMessage.c_str());
@@ -908,6 +1102,13 @@ void UI::DrawMenuBar() {
                     }
                 }
             }
+            ImGui::EndMenu();
+        }
+        if (ImGui::BeginMenu("Selection")) {
+            if (ImGui::MenuItem("Tout selectionner", "Ctrl+A"))
+                SelectAll();
+            if (ImGui::MenuItem("Deselectionner", "Ctrl+Shift+A", false, HasSelection))
+                HasSelection = false;
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu("Filtres")) {
